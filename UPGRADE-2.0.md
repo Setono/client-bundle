@@ -95,6 +95,7 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 ### Changed
 
 - The constructors of `CookieBasedClientContext` and `StoreMetadataSubscriber` take a `MetadataStoreInterface`. The bundle's service definitions inject the interface into both, so a decorator of the store loads and stores the metadata of every request.
+- The store no longer flushes your entity manager, so it no longer writes the changes your application didn't flush, and a write that fails because a concurrent request inserted the row first no longer closes your entity manager. It writes through its own entity manager on the connection, configuration and event manager of yours, so the listeners on that event manager see that flush, with the store's entity manager in their event arguments.
 
 ### Porting a custom provider or persister
 

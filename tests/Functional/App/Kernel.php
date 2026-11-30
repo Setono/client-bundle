@@ -158,6 +158,7 @@ final class Kernel extends BaseKernel
         $routes->add('metadata_show', '/metadata')->controller([ClientController::class, 'showMetadata']);
         $routes->add('metadata_set', '/metadata/set')->controller([ClientController::class, 'setMetadata']);
         $routes->add('metadata_remove', '/metadata/remove')->controller([ClientController::class, 'removeMetadata']);
+        $routes->add('metadata_set_with_unflushed_change', '/metadata/set-with-unflushed-change')->controller([ClientController::class, 'setMetadataWithUnflushedChange']);
         $routes->add('metadata_set_concurrently', '/metadata/set-concurrently')->controller([ClientController::class, 'setMetadataConcurrently']);
     }
 }

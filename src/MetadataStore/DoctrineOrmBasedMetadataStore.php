@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Setono\ClientBundle\MetadataStore;
 
+use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Client;
 use Setono\Client\Metadata;
@@ -44,7 +47,7 @@ final class DoctrineOrmBasedMetadataStore implements MetadataStoreInterface
             return;
         }
 
-        $manager = $this->getManager($this->metadataEntityClass);
+        $manager = $this->createWriteManager();
 
         $entity = $manager->find($this->metadataEntityClass, $client->id);
         if (null === $entity) {
@@ -60,5 +63,15 @@ final class DoctrineOrmBasedMetadataStore implements MetadataStoreInterface
             $manager->flush();
         } catch (UniqueConstraintViolationException) {
         }
+    }
+
+    private function createWriteManager(): EntityManagerInterface
+    {
+        $manager = $this->getManager($this->metadataEntityClass);
+
+        /** @var EventManager $eventManager ORM 3.7 declares the interface, but still returns the only type its constructor takes */
+        $eventManager = $manager->getEventManager();
+
+        return new EntityManager($manager->getConnection(), $manager->getConfiguration(), $eventManager);
     }
 }

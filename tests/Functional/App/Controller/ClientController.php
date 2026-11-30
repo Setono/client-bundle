@@ -73,6 +73,20 @@ final class ClientController
     }
 
     /**
+     * Sets the metadata like setMetadata() does, after changing the stored metadata of another client without flushing it
+     */
+    public function setMetadataWithUnflushedChange(Request $request, Client $client): Response
+    {
+        $other = $this->getManager()->find($this->metadataClass, $request->query->getString('other'));
+        Assert::notNull($other);
+        $other->setMetadata(['changed' => 'in memory only']);
+
+        $client->metadata->set($request->query->getString('key'), $request->query->getString('value'));
+
+        return new Response();
+    }
+
+    /**
      * Sets the metadata like setMetadata() does, but simulates a concurrent request from the same client
      * that inserts the client's row right before this request does
      */
@@ -80,8 +94,7 @@ final class ClientController
     {
         $client->metadata->set($request->query->getString('key'), $request->query->getString('value'));
 
-        $manager = $this->managerRegistry->getManagerForClass($this->metadataClass);
-        Assert::isInstanceOf($manager, EntityManagerInterface::class);
+        $manager = $this->getManager();
 
         $manager->getEventManager()->addEventListener(Events::onFlush, new class($manager->getConnection(), $manager->getClassMetadata($this->metadataClass), $client->id) {
             /**
@@ -104,5 +117,13 @@ final class ClientController
         });
 
         return new Response();
+    }
+
+    private function getManager(): EntityManagerInterface
+    {
+        $manager = $this->managerRegistry->getManagerForClass($this->metadataClass);
+        Assert::isInstanceOf($manager, EntityManagerInterface::class);
+
+        return $manager;
     }
 }

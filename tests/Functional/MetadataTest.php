@@ -294,6 +294,26 @@ class MetadataTest extends FunctionalTestCase
     /**
      * @test
      */
+    public function it_does_not_store_changes_that_the_application_did_not_flush(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        $otherClientId = $this->getClientId();
+
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('GET', '/metadata/set-with-unflushed-change?' . http_build_query([
+            'other' => $otherClientId,
+            'key' => 'baz',
+            'value' => 'qux',
+        ]));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata($otherClientId));
+        self::assertSame(['baz' => 'qux'], self::fetchStoredMetadata($this->getClientId()));
+    }
+
+    /**
+     * @test
+     */
     public function it_keeps_the_row_of_a_concurrent_request_that_stored_it_first(): void
     {
         $this->browser->request('GET', '/metadata/set-concurrently?key=foo&value=bar');
@@ -301,6 +321,7 @@ class MetadataTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         self::assertResponseHasCookie(self::COOKIE_NAME);
         self::assertSame(['set_by' => 'concurrent request'], self::fetchStoredMetadata($this->getClientId()));
+        self::assertTrue(self::getEntityManager()->isOpen(), 'The failed write closed the entity manager of the application');
     }
 
     /**

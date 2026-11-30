@@ -237,7 +237,8 @@ setono_client:
 - **Lazy metadata** — the metadata store (`MetadataStoreInterface`) loads `$client->metadata` lazily, with
   `Metadata::lazy()` from [setono/client](https://github.com/Setono/client). The database is queried only the first time
   you use it, and a client without a stored row gets empty metadata. The store writes the row only at the end of the
-  request, and only if the metadata changed (`Metadata::hasChanged()`, which doesn't load it).
+  request, and only if the metadata changed (`Metadata::hasChanged()`, which doesn't load it). It writes the row through
+  its own entity manager, on the connection of yours, so it never flushes changes your application didn't flush.
 
 ## Extending the bundle
 
