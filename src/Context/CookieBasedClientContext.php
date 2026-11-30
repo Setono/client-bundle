@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * Recognizes the client by the client cookie of the main request. A request without a valid client cookie gets a new
  * client. Without a request, every call gets an anonymous client. CachedClientContext gives a request one client
  */
-final class CookieBasedClientContext implements ClientContextInterface
+final class CookieBasedClientContext extends AbstractClientContext
 {
     public function __construct(
         private readonly RequestStack $requestStack,
@@ -25,12 +25,15 @@ final class CookieBasedClientContext implements ClientContextInterface
     public function getClient(): Client
     {
         $request = $this->requestStack->getMainRequest();
-        $cookie = null === $request ? null : $this->cookieJar->read($request);
-
-        if (null === $cookie) {
+        if (null === $request) {
             return new Client();
         }
 
-        return new Client($cookie->clientId, $this->metadataStore->load($cookie->clientId));
+        $cookie = $this->cookieJar->read($request);
+        if (null !== $cookie) {
+            return new Client($cookie->clientId, $this->metadataStore->load($cookie->clientId));
+        }
+
+        return $this->newClient($request);
     }
 }

@@ -181,7 +181,9 @@ string; that class defines the format.
 
 Because the cookie identifies a visitor, you may need consent before storing it. Listen to `PreStoreCookieEvent`
 (dispatched on the response, before the cookie is written) and set `$event->store = false` to skip it for that
-request:
+request. If the current client is a *new client*, i.e. its client id was made up for this request, as for a visitor
+without a valid cookie, the bundle doesn't store its metadata either, because no later request could recognize it.
+The metadata of other clients is still stored:
 
 ```php
 use Setono\ClientBundle\Event\PreStoreCookieEvent;
@@ -225,13 +227,14 @@ setono_client:
 - **Current client** — `CookieBasedClientContext` recognizes the client by the cookie of the main request. A request
   without a valid cookie gets a *new client*, with a new client id. `CachedClientContext` wraps the client context,
   including your decorators, and gives each request one client, until its `kernel.terminate` listeners are done.
-- **Cookie** — on each main response, `StoreCookieSubscriber` writes the cookie of the current client and bumps
+- **Cookie** — on each main response, `StoreClientSubscriber` writes the cookie of the current client and bumps
   `lastSeenAt`. The cookie always holds the client id of the current client: when that differs from the id in the
   request's cookie (e.g. because a decorator chose another client), the cookie gets the new id and fresh timestamps.
 - **Lazy metadata** — the metadata store (`MetadataStoreInterface`) loads `$client->metadata` lazily, with
   `Metadata::lazy()` from [setono/client](https://github.com/Setono/client). The database is queried only the first time
-  you use it, and a client without a stored row gets empty metadata. The store writes the row only at the end of the
-  request, and only if the metadata changed (`Metadata::hasChanged()`, which doesn't load it).
+  you use it, and a client without a stored row gets empty metadata. `StoreClientSubscriber` stores it on the main
+  response, right after the cookie, and the store writes the row only if the metadata changed
+  (`Metadata::hasChanged()`, which doesn't load it).
 - **Storage** — the store reads and writes its table with DBAL, not with an entity manager, so it never flushes
   changes your application didn't flush, and your Doctrine listeners don't see its writes.
 
@@ -274,6 +277,45 @@ final class UserClientContext implements ClientContextInterface
 The bundle's `CachedClientContext` decorates the interface with the lowest priority (`-1024`), so it wraps your
 decorator and a request gets one client however often it's asked for, even if your decorator creates a client on every
 call. The cookie then stores the client id of your client. It must be a non‑empty UTF-8 string of at most 255 bytes.
+
+If your decorator makes up client ids that no later request could recognize without the cookie, e.g. random ones,
+extend `AbstractClientContext` and create those clients with `newClient()`, like the bundle does for a visitor without
+a cookie. When the cookie isn't stored, the bundle then doesn't store their metadata either:
+
+```php
+use Setono\Client\Client;
+use Setono\ClientBundle\Context\AbstractClientContext;
+use Setono\ClientBundle\Context\ClientContextInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
+use Symfony\Component\HttpFoundation\RequestStack;
+
+#[AsDecorator(ClientContextInterface::class)]
+final class BotClientContext extends AbstractClientContext
+{
+    public function __construct(
+        #[AutowireDecorated] private readonly ClientContextInterface $decorated,
+        private readonly RequestStack $requestStack,
+    ) {
+    }
+
+    public function getClient(): Client
+    {
+        $request = $this->requestStack->getMainRequest();
+        if (null === $request || !$this->isBot($request)) {
+            return $this->decorated->getClient();
+        }
+
+        // Without a client, newClient() creates one with a generated client id
+        return $this->newClient($request, new Client('bot-' . bin2hex(random_bytes(16))));
+    }
+
+    // ...
+}
+```
+
+A client id that a later request can recognize, e.g. one derived from the logged-in user, isn't a new client's: return
+that client as it is, and its metadata is stored even when the cookie isn't.
 
 Inject `ClientContextInterface`, not `CookieBasedClientContext`: it skips `CachedClientContext`, so a request without a
 client cookie would get a new client on every call. Don't decorate `CachedClientContext` itself. It also listens to

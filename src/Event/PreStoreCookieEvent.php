@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 final class PreStoreCookieEvent
 {
     /**
-     * If you don't want to store the cookie, set this to false
+     * If you don't want to store the cookie, set this to false. When the current client is a new client, the bundle then
+     * doesn't store its metadata either
      */
     public bool $store = true;
 

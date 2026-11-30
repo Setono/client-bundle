@@ -127,6 +127,7 @@ final class Kernel extends BaseKernel
         $routes->add('no_client', '/no-client')->controller([ClientController::class, 'noClient']);
         $routes->add('metadata_show', '/metadata')->controller([ClientController::class, 'showMetadata']);
         $routes->add('metadata_set', '/metadata/set')->controller([ClientController::class, 'setMetadata']);
+        $routes->add('metadata_set_and_fail', '/metadata/set-and-fail')->controller([ClientController::class, 'setMetadataAndFail']);
         $routes->add('metadata_remove', '/metadata/remove')->controller([ClientController::class, 'removeMetadata']);
         $routes->add('metadata_set_concurrently', '/metadata/set-concurrently')->controller([ClientController::class, 'setMetadataConcurrently']);
     }

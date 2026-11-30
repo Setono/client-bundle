@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\Tests\Unit\EventSubscriber;
 
 use PHPUnit\Framework\TestCase;
+use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Setono\Client\Client;
-use Setono\Client\Cookie;
 use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\Event\PreStoreCookieEvent;
-use Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber;
+use Setono\ClientBundle\EventSubscriber\StoreClientSubscriber;
+use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-final class StoreCookieSubscriberTest extends TestCase
+final class StoreClientSubscriberTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -29,39 +30,24 @@ final class StoreCookieSubscriberTest extends TestCase
     /**
      * @test
      */
-    public function it_subscribes_to_the_response_event(): void
+    public function it_subscribes_late_to_the_response_event(): void
     {
-        self::assertSame([KernelEvents::RESPONSE => 'store'], StoreCookieSubscriber::getSubscribedEvents());
+        self::assertSame([KernelEvents::RESPONSE => ['store', -1000]], StoreClientSubscriber::getSubscribedEvents());
     }
 
     /**
      * @test
      */
-    public function it_stores_the_client_cookie_of_the_current_client(): void
-    {
-        $clientContext = $this->prophesize(ClientContextInterface::class);
-        $clientContext->getClient()->willReturn(new Client('current-client-id'));
-
-        $request = new Request([], [], [], [self::COOKIE_NAME => (new Cookie('cookie-client-id'))->toString()]);
-        $response = new Response();
-        $this->createSubscriber($clientContext->reveal())->store($this->createResponseEvent($request, $response));
-
-        $cookies = $response->headers->getCookies();
-        self::assertCount(1, $cookies);
-        self::assertSame(self::COOKIE_NAME, $cookies[0]->getName());
-        self::assertSame('current-client-id', Cookie::fromString((string) $cookies[0]->getValue())->clientId);
-    }
-
-    /**
-     * @test
-     */
-    public function it_does_not_store_a_cookie_for_sub_requests(): void
+    public function it_does_nothing_for_sub_requests(): void
     {
         $clientContext = $this->prophesize(ClientContextInterface::class);
         $clientContext->getClient()->shouldNotBeCalled();
 
+        $metadataStore = $this->prophesize(MetadataStoreInterface::class);
+        $metadataStore->store(Argument::cetera())->shouldNotBeCalled();
+
         $response = new Response();
-        $this->createSubscriber($clientContext->reveal())->store(
+        $this->createSubscriber($clientContext->reveal(), $metadataStore->reveal())->store(
             $this->createResponseEvent(new Request(), $response, HttpKernelInterface::SUB_REQUEST),
         );
 
@@ -71,10 +57,10 @@ final class StoreCookieSubscriberTest extends TestCase
     /**
      * @test
      */
-    public function it_does_not_store_a_cookie_when_the_pre_store_event_vetoes_it(): void
+    public function it_does_not_store_the_client_cookie_when_a_listener_of_the_pre_store_cookie_event_vetoes_it(): void
     {
         $clientContext = $this->prophesize(ClientContextInterface::class);
-        $clientContext->getClient()->shouldNotBeCalled();
+        $clientContext->getClient()->willReturn(new Client('client-id'));
 
         $request = new Request();
         $response = new Response();
@@ -87,16 +73,18 @@ final class StoreCookieSubscriberTest extends TestCase
             $event->store = false;
         });
 
-        $this->createSubscriber($clientContext->reveal(), $eventDispatcher)->store($this->createResponseEvent($request, $response));
+        $this->createSubscriber($clientContext->reveal(), $this->prophesize(MetadataStoreInterface::class)->reveal(), $eventDispatcher)
+            ->store($this->createResponseEvent($request, $response));
 
         self::assertCount(0, $response->headers->getCookies());
     }
 
     private function createSubscriber(
         ClientContextInterface $clientContext,
+        MetadataStoreInterface $metadataStore,
         EventDispatcherInterface $eventDispatcher = new EventDispatcher(),
-    ): StoreCookieSubscriber {
-        return new StoreCookieSubscriber($clientContext, new ClientCookieJar(self::COOKIE_NAME, '+365 days'), $eventDispatcher);
+    ): StoreClientSubscriber {
+        return new StoreClientSubscriber($clientContext, new ClientCookieJar(self::COOKIE_NAME, '+365 days'), $metadataStore, $eventDispatcher);
     }
 
     private function createResponseEvent(

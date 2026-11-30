@@ -37,17 +37,11 @@
         </service>
 
         <!-- Event subscribers -->
-        <service id="Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber">
+        <service id="Setono\ClientBundle\EventSubscriber\StoreClientSubscriber">
             <argument type="service" id="Setono\ClientBundle\Context\ClientContextInterface"/>
             <argument type="service" id="Setono\ClientBundle\Cookie\ClientCookieJar"/>
-            <argument type="service" id="event_dispatcher"/>
-
-            <tag name="kernel.event_subscriber"/>
-        </service>
-
-        <service id="Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber">
-            <argument type="service" id="Setono\ClientBundle\Context\ClientContextInterface"/>
             <argument type="service" id="Setono\ClientBundle\MetadataStore\MetadataStoreInterface"/>
+            <argument type="service" id="event_dispatcher"/>
 
             <tag name="kernel.event_subscriber"/>
         </service>

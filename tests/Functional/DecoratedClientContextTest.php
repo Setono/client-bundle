@@ -9,7 +9,7 @@ use Symfony\Component\BrowserKit\Cookie as BrowserCookie;
 
 /**
  * The test application's QueryParameterClientContext decorates the interface, reads the "client_id" query parameter
- * and creates a client on every call
+ * and creates a client on every call. Its MadeUpClientContext makes up client ids of its own
  */
 final class DecoratedClientContextTest extends FunctionalTestCase
 {
@@ -47,6 +47,31 @@ final class DecoratedClientContextTest extends FunctionalTestCase
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar&client_id=decorated-client-id');
 
         self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('decorated-client-id'));
+    }
+
+    /**
+     * The decorator recognizes the client without the client cookie, so a later request can too
+     *
+     * @test
+     */
+    public function it_stores_the_metadata_of_the_current_client_of_a_decorator_of_the_interface_when_the_client_cookie_was_vetoed(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar&client_id=decorated-client-id&skip_cookie=1');
+
+        self::assertResponseNotHasCookie(self::COOKIE_NAME);
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('decorated-client-id'));
+    }
+
+    /**
+     * @test
+     */
+    public function it_does_not_store_the_metadata_of_a_new_client_that_a_decorator_of_the_interface_made_up_when_the_client_cookie_was_vetoed(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar&made_up_client=1&skip_cookie=1');
+
+        self::assertStringStartsWith('made-up-', (string) $this->browser->getResponse()->getContent());
+        self::assertResponseNotHasCookie(self::COOKIE_NAME);
+        self::assertSame(0, self::countStoredMetadata());
     }
 
     /**

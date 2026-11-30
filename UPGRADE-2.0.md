@@ -9,8 +9,8 @@ Every service of the bundle has its class name as id. Replace the 1.x ids:
 | `setono_client.client_context.cookie_based` | `Setono\ClientBundle\Context\CookieBasedClientContext` |
 | `setono_client.client_context.cached` | `Setono\ClientBundle\Context\CachedClientContext` |
 | `setono_client.controller.client_value_resolver` | `Setono\ClientBundle\Controller\ClientValueResolver` |
-| `setono_client.event_subscriber.store_cookie` | `Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber` |
-| `setono_client.event_subscriber.store_metadata` | `Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber` |
+| `setono_client.event_subscriber.store_cookie` | `Setono\ClientBundle\EventSubscriber\StoreClientSubscriber` |
+| `setono_client.event_subscriber.store_metadata` | `Setono\ClientBundle\EventSubscriber\StoreClientSubscriber` |
 
 ### Removed
 
@@ -40,15 +40,18 @@ The current client is now the source of truth for the client id, and the client 
 
   The bundle also ignores a client cookie whose client id is empty, longer than 255 bytes or not UTF-8.
 - `Setono\ClientBundle\Context\DefaultClientContext`. `CookieBasedClientContext` now gives a request without a valid client cookie a new client itself.
+- `Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber` and `StoreMetadataSubscriber`. `StoreClientSubscriber` replaces both.
 - The dependency on `symfony/service-contracts`.
 
 ### Changed
 
 - `CookieBasedClientContext` no longer decorates another client context.
 - `CachedClientContext` no longer implements `Symfony\Contracts\Service\ResetInterface`, and it is no longer tagged `kernel.reset`. It keeps the client per request instead, and listens to `kernel.terminate` to keep it for that event's listeners.
-- The constructors of `CookieBasedClientContext`, `CachedClientContext` and `StoreCookieSubscriber` changed. The bundle's service definitions wire them.
+- The constructors of `CookieBasedClientContext` and `CachedClientContext` changed. The bundle's service definitions wire them.
+- `StoreClientSubscriber` stores the client cookie and then the metadata on `kernel.response` with priority -1000, like Symfony's session listener stores the session. In 1.x, the client cookie was stored with priority 0 and the metadata on `kernel.finish_request`. So a request that ends without a response no longer stores metadata, and a change to the metadata in a `kernel.response` listener with a lower priority, or in a `kernel.finish_request` listener, is no longer stored. A `kernel.response` listener that runs before it and stops the event's propagation skips both the client cookie and the metadata, and then `kernel.terminate` listeners get the current client only if something asked for it during the request. In 1.x, `kernel.finish_request` stored the metadata and filled that cache whatever `kernel.response` did.
 - The client cookie always holds the client id of the current client, i.e. what `ClientContextInterface::getClient()` returns, decorators included. In 1.x, a request with a client cookie kept the cookie's client id. When the ids differ, the client cookie gets the current client's id with fresh first and last seen timestamps.
 - Storing the client cookie throws a `LogicException` when the current client's id is empty, longer than 255 bytes or not UTF-8, because the next request couldn't read it back.
+- When a `PreStoreCookieEvent` listener vetoes the client cookie of a new client, i.e. a client whose client id was made up for the request, like the one a request without a valid client cookie gets, the bundle doesn't store its metadata either, because no later request could recognize the client. The metadata of a client recognized by its client cookie, or by your decorator of `ClientContextInterface`, is still stored. If your decorator makes up client ids that no later request could recognize, e.g. random ones, extend `AbstractClientContext` and create those clients with `newClient()`, and the bundle treats them the same way.
 - Outside a request (console commands, workers), every `getClient()` call returns an anonymous client of its own. In 1.x, the first one was kept until the container was reset. Listeners of `kernel.terminate` still get the request's current client, as in 1.x.
 
 ### Decorating the client context
@@ -97,7 +100,7 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 
 ### Changed
 
-- The constructors of `CookieBasedClientContext` and `StoreMetadataSubscriber` take a `MetadataStoreInterface`. The bundle's service definitions inject the interface into both, so a decorator of the store loads and stores the metadata of every request.
+- The constructors of `CookieBasedClientContext` and `StoreClientSubscriber` take a `MetadataStoreInterface`. The bundle's service definitions inject the interface into both, so a decorator of the store loads and stores the metadata of every request.
 - The store reads and writes the metadata with DBAL and starts no entity manager. It no longer flushes your entity manager, so it no longer writes the changes your application didn't flush, and a write that fails because a concurrent request inserted the row first no longer closes your entity manager. Your Doctrine listeners don't see its writes.
 
 ### Porting a custom provider or persister

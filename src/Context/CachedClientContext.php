@@ -28,8 +28,8 @@ final class CachedClientContext implements ClientContextInterface, EventSubscrib
 
     /**
      * Symfony removes the request from the request stack before it dispatches kernel.terminate, so this keeps it for the
-     * listeners of that event. They get the request's client from $clients, because StoreMetadataSubscriber gets the
-     * current client on kernel.finish_request of every main request. Weak, so the request goes away with the runtime's
+     * listeners of that event. They get the request's client from $clients, because StoreClientSubscriber gets the
+     * current client on kernel.response of every main request. Weak, so the request goes away with the runtime's
      * last reference to it, even if a failing terminate listener keeps finishTerminating() from running
      *
      * @var \WeakReference<Request>|null

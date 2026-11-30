@@ -10,6 +10,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
 use Setono\Client\Cookie;
 use Setono\Client\Metadata;
+use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Context\CookieBasedClientContext;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
@@ -78,6 +79,22 @@ final class CookieBasedClientContextTest extends TestCase
         $client = $this->createContext($metadataStore, new Request([], [], [], [self::COOKIE_NAME => '1.2.3']))->getClient();
 
         self::assertTrue(Uuid::isValid($client->id));
+    }
+
+    /**
+     * A decorator of the client context can call this context more than once per request
+     *
+     * @test
+     */
+    public function it_lists_the_client_ids_of_the_new_clients_it_gives_a_request(): void
+    {
+        $request = new Request();
+        $context = $this->createContext($this->prophesize(MetadataStoreInterface::class), $request);
+
+        $firstClient = $context->getClient();
+        $secondClient = $context->getClient();
+
+        self::assertSame([$firstClient->id, $secondClient->id], $request->attributes->all(ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE));
     }
 
     /**
