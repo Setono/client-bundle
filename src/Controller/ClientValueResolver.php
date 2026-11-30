@@ -26,6 +26,11 @@ final class ClientValueResolver implements ValueResolverInterface
             return [];
         }
 
-        return [$this->clientContext->getClient()];
+        $client = $this->clientContext->getClient();
+        if (!$client instanceof $argumentType) {
+            return [];
+        }
+
+        return [$client];
     }
 }
