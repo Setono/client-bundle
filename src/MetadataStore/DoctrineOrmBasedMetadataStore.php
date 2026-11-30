@@ -29,7 +29,6 @@ final class DoctrineOrmBasedMetadataStore implements MetadataStoreInterface
 
     public function load(string $clientId): Metadata
     {
-        // The manager is looked up when the metadata is used, so a request that doesn't use it doesn't start the entity manager
         return Metadata::lazy(function () use ($clientId): array {
             $entity = $this->getManager($this->metadataEntityClass)->find($this->metadataEntityClass, $clientId);
 
@@ -41,7 +40,6 @@ final class DoctrineOrmBasedMetadataStore implements MetadataStoreInterface
     {
         $metadata = $client->metadata;
 
-        // hasChanged() doesn't load lazy metadata, so metadata that wasn't used costs no query
         if (!$metadata->hasChanged()) {
             return;
         }
