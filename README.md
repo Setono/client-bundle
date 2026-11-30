@@ -234,10 +234,10 @@ setono_client:
 - **Cookie** — on each main response, `StoreCookieSubscriber` writes the cookie of the current client and bumps
   `lastSeenAt`. The cookie always holds the client id of the current client: when that differs from the id in the
   request's cookie (e.g. because a decorator chose another client), the cookie gets the new id and fresh timestamps.
-- **Lazy metadata** — the metadata store (`MetadataStoreInterface`) loads `$client->metadata` as a lazy ghost object.
-  The database is queried only the first time you use it, and a client without a stored row gets empty metadata. The
-  store writes the row only at the end of the request, and only if the metadata changed (`Metadata::hasChanged()` from
-  [setono/client](https://github.com/Setono/client)).
+- **Lazy metadata** — the metadata store (`MetadataStoreInterface`) loads `$client->metadata` lazily, with
+  `Metadata::lazy()` from [setono/client](https://github.com/Setono/client). The database is queried only the first time
+  you use it, and a client without a stored row gets empty metadata. The store writes the row only at the end of the
+  request, and only if the metadata changed (`Metadata::hasChanged()`, which doesn't load it).
 
 ## Extending the bundle
 

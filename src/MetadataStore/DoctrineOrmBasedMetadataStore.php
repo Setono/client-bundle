@@ -8,7 +8,6 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Client;
 use Setono\Client\Metadata;
-use Setono\ClientBundle\Client\LazyMetadata;
 use Setono\ClientBundle\Entity\MetadataInterface as MetadataEntityInterface;
 use Setono\Doctrine\ORMTrait;
 
@@ -31,10 +30,10 @@ final class DoctrineOrmBasedMetadataStore implements MetadataStoreInterface
     public function load(string $clientId): Metadata
     {
         // The manager is looked up when the metadata is used, so a request that doesn't use it doesn't start the entity manager
-        return LazyMetadata::createLazyGhost(function (Metadata $instance) use ($clientId): void {
+        return Metadata::lazy(function () use ($clientId): array {
             $entity = $this->getManager($this->metadataEntityClass)->find($this->metadataEntityClass, $clientId);
 
-            $instance->__construct($entity?->getMetadata() ?? []);
+            return $entity?->getMetadata() ?? [];
         });
     }
 
@@ -42,11 +41,7 @@ final class DoctrineOrmBasedMetadataStore implements MetadataStoreInterface
     {
         $metadata = $client->metadata;
 
-        // Checked first, because calling hasChanged() on a lazy ghost would load it from the database
-        if ($metadata instanceof LazyMetadata && !$metadata->isLazyObjectInitialized()) {
-            return;
-        }
-
+        // hasChanged() doesn't load lazy metadata, so metadata that wasn't used costs no query
         if (!$metadata->hasChanged()) {
             return;
         }

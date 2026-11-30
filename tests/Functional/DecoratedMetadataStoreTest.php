@@ -29,6 +29,7 @@ final class DecoratedMetadataStoreTest extends FunctionalTestCase
 
         self::assertSame([$clientId], $metadataStore->loadedClientIds);
         self::assertSame([$clientId], $metadataStore->storedClientIds);
+        self::assertSame([$clientId], $metadataStore->changedClientIds);
         self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata($clientId));
     }
 }
