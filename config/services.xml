@@ -53,11 +53,16 @@
         </service>
 
         <!-- Metadata store. Inject the interface, so a decorator of the interface handles both loading and storing -->
-        <service id="Setono\ClientBundle\MetadataStore\MetadataStoreInterface" alias="Setono\ClientBundle\MetadataStore\DoctrineOrmBasedMetadataStore"/>
+        <service id="Setono\ClientBundle\MetadataStore\MetadataStoreInterface" alias="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore"/>
 
-        <service id="Setono\ClientBundle\MetadataStore\DoctrineOrmBasedMetadataStore">
-            <argument type="service" id="doctrine"/>
-            <argument>%setono_client.metadata_class%</argument>
+        <service id="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore">
+            <argument type="service_closure" id="database_connection"/>
+        </service>
+
+        <service id="Setono\ClientBundle\MetadataStore\MetadataTableSchemaListener">
+            <argument type="service" id="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore"/>
+
+            <tag name="doctrine.event_listener" event="postGenerateSchema"/>
         </service>
     </services>
 </container>

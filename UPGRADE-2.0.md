@@ -55,17 +55,20 @@ The current client is now the source of truth for the client id, and the client 
 
 Decorate `Setono\ClientBundle\Context\ClientContextInterface`, e.g. with `#[AsDecorator(ClientContextInterface::class)]`. You no longer need to pick a priority or implement `ResetInterface`. Don't decorate `CachedClientContext` itself, because Symfony would move its `kernel.terminate` listener to your decorator. `CachedClientContext` decorates the interface with priority `-1024`, so it wraps your decorator, and a request gets one client even if your decorator creates a client on every call.
 
-## Metadata entity mapping
+## Metadata table
 
-The bundle decides when the container compiles whether its `Setono\ClientBundle\Entity\Metadata` class is an entity or a mapped superclass. It's an entity when it's the configured `metadata_class` (the default), and a mapped superclass for any other class.
+The bundle stores the metadata in a table that it defines itself: `setono_client__metadata`, with the columns `client_id` (VARCHAR(255), the primary key) and `metadata` (JSON, nullable), on DoctrineBundle's default connection. It adds the table to the schema that Doctrine generates, so `doctrine:migrations:diff` and `doctrine:schema:update` create it. The bundle has no entity anymore.
 
 ### Removed
 
+- `Setono\ClientBundle\Entity\Metadata` and `Setono\ClientBundle\Entity\MetadataInterface`, with their Doctrine mapping.
+- The `metadata_class` option, with the parameter `setono_client.metadata_class`. If you configured a class of your own, copy its rows into `setono_client__metadata`. If your class mapped `setono_client__metadata` itself, remove that mapping: the bundle adds the table, and Doctrine fails to generate a schema with the table twice.
 - `Setono\ClientBundle\EventListener\Doctrine\ConvertToEntityListener`, with the service `setono_client.event_listener_doctrine.convert_to_entity`. The bundle no longer listens to Doctrine's `loadClassMetadata`.
+- The dependencies on `setono/doctrine-orm-trait` and `doctrine/persistence`.
 
 ### Changed
 
-- With a `metadata_class` that only implements `MetadataInterface`, without extending `Setono\ClientBundle\Entity\Metadata`, the bundle no longer maps the table `setono_client__metadata`, so your next schema diff or migration drops it. With a custom metadata class configured, the bundle never wrote to that table.
+- The client id column is `client_id`. In 1.x, its name came from your Doctrine naming strategy. Under the Flex recipe's strategy (`doctrine.orm.naming_strategy.underscore_number_aware`), it already is `client_id`, and your schema doesn't change. Under DoctrineBundle's default strategy, which Sylius-Standard uses, it's `clientId` (`clientid` on PostgreSQL), and your next generated migration renames it: `CHANGE clientId client_id` on MySQL, `RENAME COLUMN clientid TO client_id` on PostgreSQL. Check that the migration renames the column rather than dropping it. If it drops the column, rename it by hand first, and the generated migration won't touch it.
 
 ## Metadata change tracking
 
@@ -84,7 +87,7 @@ The bundle requires setono/client `^1.3`, whose `Setono\Client\Metadata` tracks 
 
 ## Metadata store
 
-One service loads and stores the metadata of clients: `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`. It replaces the metadata provider and the metadata persister. The interface aliases the bundle's `Setono\ClientBundle\MetadataStore\DoctrineOrmBasedMetadataStore`. Inject the interface, not `DoctrineOrmBasedMetadataStore`, which skips your decorators of the interface.
+One service loads and stores the metadata of clients: `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`. It replaces the metadata provider and the metadata persister. The interface aliases the bundle's `Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore`. Inject the interface, not `DoctrineDbalBasedMetadataStore`, which skips your decorators of the interface.
 
 ### Removed
 
@@ -95,6 +98,7 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 ### Changed
 
 - The constructors of `CookieBasedClientContext` and `StoreMetadataSubscriber` take a `MetadataStoreInterface`. The bundle's service definitions inject the interface into both, so a decorator of the store loads and stores the metadata of every request.
+- The store reads and writes the metadata with DBAL and starts no entity manager. It no longer flushes your entity manager, so it no longer writes the changes your application didn't flush, and a write that fails because a concurrent request inserted the row first no longer closes your entity manager. Your Doctrine listeners don't see its writes.
 
 ### Porting a custom provider or persister
 

@@ -11,13 +11,11 @@ use Setono\ClientBundle\Context\CookieBasedClientContext;
 use Setono\ClientBundle\Controller\ClientValueResolver;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\DependencyInjection\SetonoClientExtension;
-use Setono\ClientBundle\Entity\Metadata;
 use Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber;
 use Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber;
-use Setono\ClientBundle\MetadataStore\DoctrineOrmBasedMetadataStore;
+use Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
-use Setono\ClientBundle\Tests\Unit\DependencyInjection\Fixture\CustomMetadata;
-use Setono\ClientBundle\Tests\Unit\DependencyInjection\Fixture\InterfaceOnlyMetadata;
+use Setono\ClientBundle\MetadataStore\MetadataTableSchemaListener;
 
 final class SetonoClientExtensionTest extends AbstractExtensionTestCase
 {
@@ -37,7 +35,6 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
 
         $this->assertContainerBuilderHasParameter('setono_client.cookie.name', 'setono_client_id');
         $this->assertContainerBuilderHasParameter('setono_client.cookie.expiration', '+365 days');
-        $this->assertContainerBuilderHasParameter('setono_client.metadata_class', Metadata::class);
     }
 
     /**
@@ -50,12 +47,10 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
                 'name' => 'client_id',
                 'expiration' => '+30 days',
             ],
-            'metadata_class' => CustomMetadata::class,
         ]);
 
         $this->assertContainerBuilderHasParameter('setono_client.cookie.name', 'client_id');
         $this->assertContainerBuilderHasParameter('setono_client.cookie.expiration', '+30 days');
-        $this->assertContainerBuilderHasParameter('setono_client.metadata_class', CustomMetadata::class);
     }
 
     /**
@@ -68,8 +63,8 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
         $this->assertContainerBuilderHasService(CookieBasedClientContext::class);
         $this->assertContainerBuilderHasAlias(ClientContextInterface::class, CookieBasedClientContext::class);
         $this->assertContainerBuilderHasService(ClientCookieJar::class);
-        $this->assertContainerBuilderHasService(DoctrineOrmBasedMetadataStore::class);
-        $this->assertContainerBuilderHasAlias(MetadataStoreInterface::class, DoctrineOrmBasedMetadataStore::class);
+        $this->assertContainerBuilderHasService(DoctrineDbalBasedMetadataStore::class);
+        $this->assertContainerBuilderHasAlias(MetadataStoreInterface::class, DoctrineDbalBasedMetadataStore::class);
     }
 
     /**
@@ -93,69 +88,6 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
         $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreMetadataSubscriber::class, 'kernel.event_subscriber');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(CachedClientContext::class, 'kernel.event_subscriber');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(ClientValueResolver::class, 'controller.argument_value_resolver');
-    }
-
-    /**
-     * @test
-     */
-    public function after_loading_the_bundles_metadata_is_mapped_as_an_entity(): void
-    {
-        $this->load();
-
-        $this->assertContainerBuilderHasExactParameter('setono_client.doctrine_mapping.entity', true);
-        self::assertFalse($this->container->hasParameter('setono_client.doctrine_mapping.mapped_superclass'));
-    }
-
-    /**
-     * @test
-     */
-    public function after_loading_with_the_bundles_metadata_class_spelled_with_a_leading_backslash_the_bundles_metadata_is_mapped_as_an_entity(): void
-    {
-        $this->load(['metadata_class' => '\\' . Metadata::class]);
-
-        $this->assertContainerBuilderHasExactParameter('setono_client.doctrine_mapping.entity', true);
-        self::assertFalse($this->container->hasParameter('setono_client.doctrine_mapping.mapped_superclass'));
-    }
-
-    /**
-     * @test
-     */
-    public function after_loading_with_a_metadata_class_that_extends_the_bundles_class_the_bundles_metadata_is_mapped_as_a_mapped_superclass(): void
-    {
-        $this->load(['metadata_class' => CustomMetadata::class]);
-
-        $this->assertContainerBuilderHasExactParameter('setono_client.doctrine_mapping.mapped_superclass', true);
-        self::assertFalse($this->container->hasParameter('setono_client.doctrine_mapping.entity'));
-    }
-
-    /**
-     * @test
-     */
-    public function after_loading_with_a_metadata_class_that_only_implements_the_interface_the_bundles_metadata_is_mapped_as_a_mapped_superclass(): void
-    {
-        $this->load(['metadata_class' => InterfaceOnlyMetadata::class]);
-
-        $this->assertContainerBuilderHasExactParameter('setono_client.doctrine_mapping.mapped_superclass', true);
-        self::assertFalse($this->container->hasParameter('setono_client.doctrine_mapping.entity'));
-    }
-
-    /**
-     * @test
-     */
-    public function after_loading_the_metadata_class_parameter_holds_the_declared_class_name(): void
-    {
-        $this->load(['metadata_class' => '\\' . CustomMetadata::class]);
-
-        $this->assertContainerBuilderHasParameter('setono_client.metadata_class', CustomMetadata::class);
-    }
-
-    /**
-     * @test
-     */
-    public function it_throws_when_the_metadata_class_does_not_implement_the_interface(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        $this->load(['metadata_class' => \stdClass::class]);
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(MetadataTableSchemaListener::class, 'doctrine.event_listener', ['event' => 'postGenerateSchema']);
     }
 }

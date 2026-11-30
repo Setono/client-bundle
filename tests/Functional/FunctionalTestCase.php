@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Cookie;
 use Setono\ClientBundle\Tests\Functional\App\Kernel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -26,7 +23,7 @@ abstract class FunctionalTestCase extends WebTestCase
     protected function setUp(): void
     {
         // Fixed, so APP_ENV and APP_DEBUG in the environment, e.g. from the Symfony CLI, don't change the application
-        $this->browser = static::createClient(['environment' => static::getEnvironment(), 'debug' => true]);
+        $this->browser = static::createClient(['environment' => 'test', 'debug' => true]);
 
         // An exception fails the test instead of becoming an error response
         $this->browser->catchExceptions(false);
@@ -35,11 +32,6 @@ abstract class FunctionalTestCase extends WebTestCase
     protected static function getKernelClass(): string
     {
         return Kernel::class;
-    }
-
-    protected static function getEnvironment(): string
-    {
-        return 'test';
     }
 
     /**
@@ -68,14 +60,7 @@ abstract class FunctionalTestCase extends WebTestCase
      */
     protected static function fetchStoredMetadata(string $clientId): ?array
     {
-        $classMetadata = self::getMetadataClassMetadata();
-
-        $metadata = self::getConnection()->fetchOne(sprintf(
-            'SELECT %s FROM %s WHERE %s = ?',
-            $classMetadata->getColumnName('metadata'),
-            $classMetadata->getTableName(),
-            $classMetadata->getColumnName('clientId'),
-        ), [$clientId]);
+        $metadata = self::getConnection()->fetchOne('SELECT metadata FROM setono_client__metadata WHERE client_id = ?', [$clientId]);
 
         if (false === $metadata) {
             return null;
@@ -94,60 +79,29 @@ abstract class FunctionalTestCase extends WebTestCase
 
     protected static function countStoredMetadata(): int
     {
-        $count = self::getConnection()->fetchOne(sprintf('SELECT COUNT(*) FROM %s', self::getMetadataClassMetadata()->getTableName()));
+        $count = self::getConnection()->fetchOne('SELECT COUNT(*) FROM setono_client__metadata');
         self::assertIsNumeric($count);
 
         return (int) $count;
     }
 
     /**
-     * @param array<string, mixed> $metadata
+     * @param array<string, mixed>|null $metadata
      */
-    protected static function storeMetadata(string $clientId, array $metadata): void
+    protected static function storeMetadata(string $clientId, ?array $metadata): void
     {
-        $classMetadata = self::getMetadataClassMetadata();
-
-        self::getConnection()->update($classMetadata->getTableName(), [
-            $classMetadata->getColumnName('metadata') => json_encode($metadata, \JSON_THROW_ON_ERROR),
+        self::getConnection()->update('setono_client__metadata', [
+            'metadata' => null === $metadata ? null : json_encode($metadata, \JSON_THROW_ON_ERROR),
         ], [
-            $classMetadata->getColumnName('clientId') => $clientId,
+            'client_id' => $clientId,
         ]);
     }
 
     protected static function getConnection(): Connection
     {
-        return self::getEntityManager()->getConnection();
-    }
+        $connection = self::getContainer()->get('doctrine.dbal.default_connection');
+        self::assertInstanceOf(Connection::class, $connection);
 
-    protected static function getEntityManager(): EntityManagerInterface
-    {
-        $managerRegistry = self::getContainer()->get('doctrine');
-        self::assertInstanceOf(ManagerRegistry::class, $managerRegistry);
-
-        // The bundle uses the manager of the metadata class too
-        $manager = $managerRegistry->getManagerForClass(self::getMetadataClass());
-        self::assertInstanceOf(EntityManagerInterface::class, $manager);
-
-        return $manager;
-    }
-
-    /**
-     * @return ClassMetadata<object>
-     */
-    protected static function getMetadataClassMetadata(): ClassMetadata
-    {
-        return self::getEntityManager()->getClassMetadata(self::getMetadataClass());
-    }
-
-    /**
-     * @return class-string
-     */
-    private static function getMetadataClass(): string
-    {
-        $metadataClass = self::getContainer()->getParameter('setono_client.metadata_class');
-        self::assertIsString($metadataClass);
-        self::assertTrue(class_exists($metadataClass));
-
-        return $metadataClass;
+        return $connection;
     }
 }
