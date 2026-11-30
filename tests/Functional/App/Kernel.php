@@ -9,8 +9,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\DBAL\Connection;
 use Setono\ClientBundle\SetonoClientBundle;
 use Setono\ClientBundle\Tests\Functional\App\Controller\ClientController;
-use Setono\ClientBundle\Tests\Functional\App\Entity\CustomMetadata;
-use Setono\ClientBundle\Tests\Functional\App\Entity\InterfaceOnlyMetadata;
+use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentInsertConnection;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -21,16 +20,6 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 final class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
-
-    /**
-     * In this environment the application stores the metadata in its own entity
-     */
-    public const ENVIRONMENT_CUSTOM_METADATA = 'custom_metadata';
-
-    /**
-     * In this environment the application stores the metadata in its own entity, which doesn't extend the bundle's
-     */
-    public const ENVIRONMENT_INTERFACE_ONLY_METADATA = 'interface_only_metadata';
 
     public function registerBundles(): iterable
     {
@@ -95,9 +84,24 @@ final class Kernel extends BaseKernel
             $dbal['use_savepoints'] = true;
         }
 
+        // The other connection and its entity manager show that the bundle's table belongs to the default connection only
         $container->extension('doctrine', [
-            'dbal' => $dbal,
-            'orm' => [],
+            'dbal' => [
+                'default_connection' => 'default',
+                'connections' => [
+                    'default' => ['wrapper_class' => ConcurrentInsertConnection::class] + $dbal,
+                    'other' => ['url' => 'sqlite:///%kernel.cache_dir%/other.db'] + $dbal,
+                ],
+            ],
+            'orm' => [
+                // It asks every entity manager whether a controller argument's class is an entity, which starts them. The application has no entities
+                'controller_resolver' => ['enabled' => false],
+                'default_entity_manager' => 'default',
+                'entity_managers' => [
+                    'default' => ['connection' => 'default'],
+                    'other' => ['connection' => 'other'],
+                ],
+            ],
         ]);
 
         $services = $container->services();
@@ -115,40 +119,6 @@ final class Kernel extends BaseKernel
             ->load(__NAMESPACE__ . '\\EventSubscriber\\', __DIR__ . '/EventSubscriber')
             ->load(__NAMESPACE__ . '\\MetadataStore\\', __DIR__ . '/MetadataStore')
         ;
-
-        $metadataClass = match ($this->environment) {
-            self::ENVIRONMENT_CUSTOM_METADATA => CustomMetadata::class,
-            self::ENVIRONMENT_INTERFACE_ONLY_METADATA => InterfaceOnlyMetadata::class,
-            default => null,
-        };
-
-        if (null !== $metadataClass) {
-            $container->extension('setono_client', [
-                'metadata_class' => $metadataClass,
-            ]);
-
-            // Each of these environments maps only its own entity
-            $container->extension('doctrine', [
-                'orm' => [
-                    'mappings' => [
-                        'App' => [
-                            'type' => 'xml',
-                            'is_bundle' => false,
-                            'dir' => __DIR__ . '/config/doctrine/' . $this->environment,
-                            'prefix' => __NAMESPACE__ . '\\Entity',
-                        ],
-                    ],
-                ],
-            ]);
-
-            // DAMA DoctrineTestBundle shares its static connection and its static metadata cache between kernels by the
-            // names of the connection and the cache, which are the same in every environment. But each of these environments
-            // has its own database and maps the bundle's Metadata as a mapped superclass
-            $container->extension('dama_doctrine_test', [
-                'connection_keys' => ['default' => $this->environment],
-                'enable_static_meta_data_cache' => false,
-            ]);
-        }
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace Setono\ClientBundle\Tests\Functional;
 
-use Doctrine\ORM\Tools\SchemaValidator;
 use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Metadata;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 
-/**
- * Not final, because CustomMetadataClassTest and InterfaceOnlyMetadataClassTest run these tests with an application's own metadata entity
- */
-class MetadataTest extends FunctionalTestCase
+final class MetadataTest extends FunctionalTestCase
 {
     /**
      * @test
@@ -165,34 +161,64 @@ class MetadataTest extends FunctionalTestCase
     /**
      * @test
      */
-    public function it_does_not_start_the_entity_manager_when_the_metadata_is_not_used(): void
+    public function it_does_not_start_the_database_connection_when_the_metadata_is_not_used(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
 
         $this->browser->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertFalse(self::hasStartedAnEntityManager());
+        self::assertFalse(self::hasStartedTheDatabaseConnection());
 
-        // Proves that a request that uses the metadata starts the entity manager
+        // Proves that a request that uses the metadata starts the database connection
         $this->browser->request('GET', '/metadata');
-        self::assertTrue(self::hasStartedAnEntityManager());
+        self::assertTrue(self::hasStartedTheDatabaseConnection());
     }
 
     /**
      * @test
      */
-    public function it_does_not_start_the_entity_manager_for_a_new_visitor_that_does_not_use_metadata(): void
+    public function it_does_not_start_the_database_connection_for_a_new_visitor_that_does_not_use_metadata(): void
     {
         $this->browser->request('GET', '/');
 
         self::assertResponseIsSuccessful();
+        self::assertFalse(self::hasStartedTheDatabaseConnection());
+    }
+
+    /**
+     * So the bundle can't flush the changes that the application didn't flush, or close the application's entity manager
+     *
+     * @test
+     */
+    public function it_stores_metadata_without_an_entity_manager(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+
+        self::assertResponseIsSuccessful();
         self::assertFalse(self::hasStartedAnEntityManager());
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata($this->getClientId()));
+    }
+
+    /**
+     * Rows that the bundle stored before 2.0 hold null instead of empty metadata
+     *
+     * @test
+     */
+    public function it_gives_a_returning_visitor_whose_stored_metadata_is_null_empty_metadata(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        self::storeMetadata($this->getClientId(), null);
+
+        $this->browser->request('GET', '/metadata');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->getResponseData());
     }
 
     /**
      * MySQL doesn't keep the order of the keys in a JSON column, so the stored metadata can come back in another order
-     * than the metadata stores it in. Doctrine would see that as a change and update the row on every request
+     * than the metadata stores it in. That isn't a change
      *
      * @test
      */
@@ -304,20 +330,6 @@ class MetadataTest extends FunctionalTestCase
     }
 
     /**
-     * The schema check fails if the mapping makes Doctrine see a difference to the schema it created itself, which would
-     * make every doctrine:migrations:diff generate a migration
-     *
-     * @test
-     */
-    public function its_mapping_is_valid_and_matches_the_database_schema(): void
-    {
-        $validator = new SchemaValidator(self::getEntityManager());
-
-        self::assertSame([], $validator->validateMapping());
-        self::assertTrue($validator->schemaInSyncWithMetadata());
-    }
-
-    /**
      * @return array<array-key, mixed>
      */
     private function getResponseData(): array
@@ -343,6 +355,14 @@ class MetadataTest extends FunctionalTestCase
         }
 
         return false;
+    }
+
+    /**
+     * Tells whether the last request started the connection that the bundle stores the metadata on
+     */
+    private static function hasStartedTheDatabaseConnection(): bool
+    {
+        return self::getContainer()->initialized('doctrine.dbal.default_connection');
     }
 
     /**

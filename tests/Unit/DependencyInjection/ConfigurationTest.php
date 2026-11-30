@@ -7,8 +7,6 @@ namespace Setono\ClientBundle\Tests\Unit\DependencyInjection;
 use Matthias\SymfonyConfigTest\PhpUnit\ConfigurationTestCaseTrait;
 use PHPUnit\Framework\TestCase;
 use Setono\ClientBundle\DependencyInjection\Configuration;
-use Setono\ClientBundle\Entity\Metadata;
-use Setono\ClientBundle\Tests\Unit\DependencyInjection\Fixture\CustomMetadata;
 
 final class ConfigurationTest extends TestCase
 {
@@ -29,7 +27,6 @@ final class ConfigurationTest extends TestCase
                 'name' => 'setono_client_id',
                 'expiration' => '+365 days',
             ],
-            'metadata_class' => Metadata::class,
         ]);
     }
 
@@ -44,14 +41,12 @@ final class ConfigurationTest extends TestCase
                     'name' => 'client_id',
                     'expiration' => '+30 days',
                 ],
-                'metadata_class' => CustomMetadata::class,
             ],
         ], [
             'cookie' => [
                 'name' => 'client_id',
                 'expiration' => '+30 days',
             ],
-            'metadata_class' => CustomMetadata::class,
         ]);
     }
 
@@ -67,7 +62,6 @@ final class ConfigurationTest extends TestCase
                 'name' => 'client_id',
                 'expiration' => '+365 days',
             ],
-            'metadata_class' => Metadata::class,
         ]);
     }
 }

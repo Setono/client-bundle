@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Setono\ClientBundle\DependencyInjection;
 
-use Setono\ClientBundle\Entity\Metadata;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
@@ -34,8 +33,6 @@ final class Configuration implements ConfigurationInterface
                     ->end()
                 ->end()
             ->end()
-            ->scalarNode('metadata_class')
-                ->defaultValue(Metadata::class)
         ;
 
         return $treeBuilder;

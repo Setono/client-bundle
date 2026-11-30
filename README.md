@@ -56,8 +56,10 @@ return [
 ];
 ```
 
-The bundle maps a `Metadata` entity (table `setono_client__metadata`). If you intend to store metadata, create the
-table with [Doctrine Migrations](https://symfony.com/bundles/DoctrineMigrationsBundle/current/index.html):
+The bundle stores metadata in the table `setono_client__metadata` (columns `client_id` and `metadata`) on your default
+Doctrine connection, and a `postGenerateSchema` listener adds that table to the schema Doctrine generates. If you intend
+to store metadata, create the table with
+[Doctrine Migrations](https://symfony.com/bundles/DoctrineMigrationsBundle/current/index.html):
 
 ```shell
 php bin/console doctrine:migrations:diff
@@ -216,14 +218,6 @@ setono_client:
 
         # Cookie lifetime, expressed as any string strtotime() can parse.
         expiration: '+365 days'
-
-    # Entity used to persist metadata. Override it with your own class to add mapped fields
-    # or behaviour; it must implement Setono\ClientBundle\Entity\MetadataInterface, and you map it
-    # as an entity. The bundle's class is then a mapped superclass: if your class extends
-    # Setono\ClientBundle\Entity\Metadata, it inherits the client id and metadata fields, but not
-    # the table name. Map your class to table="setono_client__metadata" (with the same columns) to
-    # keep the metadata you have already stored. Otherwise your next migration drops that table.
-    metadata_class: Setono\ClientBundle\Entity\Metadata
 ```
 
 ## How it works
@@ -238,6 +232,8 @@ setono_client:
   `Metadata::lazy()` from [setono/client](https://github.com/Setono/client). The database is queried only the first time
   you use it, and a client without a stored row gets empty metadata. The store writes the row only at the end of the
   request, and only if the metadata changed (`Metadata::hasChanged()`, which doesn't load it).
+- **Storage** — the store reads and writes its table with DBAL, not with an entity manager, so it never flushes
+  changes your application didn't flush, and your Doctrine listeners don't see its writes.
 
 ## Extending the bundle
 
@@ -247,7 +243,6 @@ Every moving part is a service behind an interface, so you can swap or decorate 
 | --- | --- |
 | Resolving the current client | `Setono\ClientBundle\Context\ClientContextInterface` |
 | Loading and storing metadata | `Setono\ClientBundle\MetadataStore\MetadataStoreInterface` |
-| Metadata entity | `Setono\ClientBundle\Entity\MetadataInterface` |
 
 To add behaviour, [decorate](https://symfony.com/doc/current/service_container/service_decoration.html) the relevant
 service rather than replacing it outright — that is exactly how the bundle composes its own defaults.
@@ -284,7 +279,7 @@ Inject `ClientContextInterface`, not `CookieBasedClientContext`: it skips `Cache
 client cookie would get a new client on every call. Don't decorate `CachedClientContext` itself. It also listens to
 `kernel.terminate`, and Symfony would move that listener to your decorator.
 
-Likewise, inject `MetadataStoreInterface`, not `DoctrineOrmBasedMetadataStore`: it skips your decorators of
+Likewise, inject `MetadataStoreInterface`, not `DoctrineDbalBasedMetadataStore`: it skips your decorators of
 `MetadataStoreInterface`.
 
 ## Contributing
