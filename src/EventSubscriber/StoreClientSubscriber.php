@@ -6,7 +6,6 @@ namespace Setono\ClientBundle\EventSubscriber;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Setono\ClientBundle\Context\ClientContextInterface;
-use Setono\ClientBundle\Context\CookieBasedClientContext;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\Event\PreStoreCookieEvent;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
@@ -51,7 +50,7 @@ final class StoreClientSubscriber implements EventSubscriberInterface
 
         if ($preStoreCookieEvent->store) {
             $this->cookieJar->write($request, $response, $client);
-        } elseif (in_array($client->id, $request->attributes->all(CookieBasedClientContext::NEW_CLIENT_IDS_ATTRIBUTE), true)) {
+        } elseif (in_array($client->id, $request->attributes->all(ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE), true)) {
             // No later request could recognize a new client without its client cookie
             return;
         }

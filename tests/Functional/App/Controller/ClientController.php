@@ -51,7 +51,7 @@ final class ClientController
             null === $ttl ? null : (int) $ttl,
         );
 
-        return new Response();
+        return new Response($client->id);
     }
 
     public function setMetadataAndFail(Request $request, Client $client): never

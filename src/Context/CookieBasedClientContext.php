@@ -15,11 +15,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 final class CookieBasedClientContext implements ClientContextInterface
 {
-    /**
-     * The attribute of the main request that lists the client ids of the new clients this context gave it
-     */
-    public const NEW_CLIENT_IDS_ATTRIBUTE = '_setono_client_new_client_ids';
-
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly ClientCookieJar $cookieJar,

@@ -10,6 +10,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
 use Setono\Client\Cookie;
 use Setono\Client\Metadata;
+use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Context\CookieBasedClientContext;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
@@ -93,7 +94,7 @@ final class CookieBasedClientContextTest extends TestCase
         $firstClient = $context->getClient();
         $secondClient = $context->getClient();
 
-        self::assertSame([$firstClient->id, $secondClient->id], $request->attributes->all(CookieBasedClientContext::NEW_CLIENT_IDS_ATTRIBUTE));
+        self::assertSame([$firstClient->id, $secondClient->id], $request->attributes->all(ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE));
     }
 
     /**
