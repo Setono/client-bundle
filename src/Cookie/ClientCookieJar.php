@@ -11,17 +11,13 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Reads and writes the client cookie, which holds the client id and the first and last seen timestamps. It also keeps
- * track of the new clients of each request and of whether it wrote the request's client cookie
+ * Reads and writes the client cookie, which holds the client id and the first and last seen timestamps
  *
  * @internal
  */
 final class ClientCookieJar
 {
     private const MAX_CLIENT_ID_LENGTH = 255;
-
-    /** @var \WeakMap<Request, array<string, true>> */
-    private readonly \WeakMap $newClientIds;
 
     /** @var \WeakMap<Request, true> */
     private readonly \WeakMap $writtenRequests;
@@ -30,7 +26,6 @@ final class ClientCookieJar
         private readonly string $name,
         private readonly string $expiration,
     ) {
-        $this->newClientIds = new \WeakMap();
         $this->writtenRequests = new \WeakMap();
     }
 
@@ -85,17 +80,6 @@ final class ClientCookieJar
     public function hasWritten(Request $request): bool
     {
         return $this->writtenRequests[$request] ?? false;
-    }
-
-    public function rememberNewClient(Request $request, string $clientId): void
-    {
-        $this->newClientIds[$request] ??= [];
-        $this->newClientIds[$request][$clientId] = true;
-    }
-
-    public function isNewClient(Request $request, string $clientId): bool
-    {
-        return $this->newClientIds[$request][$clientId] ?? false;
     }
 
     /**

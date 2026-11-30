@@ -88,19 +88,15 @@ final class CookieBasedClientContextTest extends TestCase
     public function it_remembers_every_new_client_it_gives_a_request(): void
     {
         $request = new Request();
-        $requestStack = new RequestStack();
-        $requestStack->push($request);
-
-        $cookieJar = new ClientCookieJar(self::COOKIE_NAME, '+365 days');
-        $context = new CookieBasedClientContext($requestStack, $cookieJar, $this->prophesize(MetadataStoreInterface::class)->reveal());
+        $context = $this->createContext($this->prophesize(MetadataStoreInterface::class), $request);
 
         $firstClient = $context->getClient();
         $secondClient = $context->getClient();
 
-        self::assertTrue($cookieJar->isNewClient($request, $firstClient->id));
-        self::assertTrue($cookieJar->isNewClient($request, $secondClient->id));
-        self::assertFalse($cookieJar->isNewClient($request, 'client-id'));
-        self::assertFalse($cookieJar->isNewClient(new Request(), $firstClient->id));
+        self::assertTrue(CookieBasedClientContext::isNewClient($request, $firstClient->id));
+        self::assertTrue(CookieBasedClientContext::isNewClient($request, $secondClient->id));
+        self::assertFalse(CookieBasedClientContext::isNewClient($request, 'client-id'));
+        self::assertFalse(CookieBasedClientContext::isNewClient(new Request(), $firstClient->id));
     }
 
     /**

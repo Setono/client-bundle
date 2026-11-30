@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\EventSubscriber;
 
 use Setono\ClientBundle\Context\ClientContextInterface;
+use Setono\ClientBundle\Context\CookieBasedClientContext;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -40,7 +41,7 @@ final class StoreMetadataSubscriber implements EventSubscriberInterface
         $request = $event->getRequest();
         $client = $this->clientContext->getClient();
 
-        if ($this->cookieJar->isNewClient($request, $client->id) && !$this->cookieJar->hasWritten($request)) {
+        if (CookieBasedClientContext::isNewClient($request, $client->id) && !$this->cookieJar->hasWritten($request)) {
             return;
         }
 
