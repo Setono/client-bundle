@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\Tests\Unit\DependencyInjection;
 
 use Matthias\SymfonyDependencyInjectionTest\PhpUnit\AbstractExtensionTestCase;
+use Setono\ClientBundle\Context\CachedClientContext;
 use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Context\CookieBasedClientContext;
+use Setono\ClientBundle\Controller\ClientValueResolver;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\DependencyInjection\SetonoClientExtension;
 use Setono\ClientBundle\Entity\Metadata;
+use Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber;
+use Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber;
 use Setono\ClientBundle\MetadataStore\DoctrineOrmBasedMetadataStore;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
 use Setono\ClientBundle\Tests\Unit\DependencyInjection\Fixture\CustomMetadata;
@@ -61,13 +65,11 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
     {
         $this->load();
 
-        $this->assertContainerBuilderHasService('setono_client.client_context.cookie_based', CookieBasedClientContext::class);
-        $this->assertContainerBuilderHasAlias('setono_client.client_context.default', 'setono_client.client_context.cookie_based');
-        $this->assertContainerBuilderHasAlias(ClientContextInterface::class, 'setono_client.client_context.default');
-        $this->assertContainerBuilderHasService('setono_client.cookie.client_cookie_jar', ClientCookieJar::class);
-        $this->assertContainerBuilderHasService('setono_client.metadata_store.doctrine_orm_based', DoctrineOrmBasedMetadataStore::class);
-        $this->assertContainerBuilderHasAlias('setono_client.metadata_store.default', 'setono_client.metadata_store.doctrine_orm_based');
-        $this->assertContainerBuilderHasAlias(MetadataStoreInterface::class, 'setono_client.metadata_store.default');
+        $this->assertContainerBuilderHasService(CookieBasedClientContext::class);
+        $this->assertContainerBuilderHasAlias(ClientContextInterface::class, CookieBasedClientContext::class);
+        $this->assertContainerBuilderHasService(ClientCookieJar::class);
+        $this->assertContainerBuilderHasService(DoctrineOrmBasedMetadataStore::class);
+        $this->assertContainerBuilderHasAlias(MetadataStoreInterface::class, DoctrineOrmBasedMetadataStore::class);
     }
 
     /**
@@ -77,7 +79,7 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
     {
         $this->load();
 
-        $this->assertContainerBuilderServiceDecoration('setono_client.client_context.cached', ClientContextInterface::class, null, -1024);
+        $this->assertContainerBuilderServiceDecoration(CachedClientContext::class, ClientContextInterface::class, null, -1024);
     }
 
     /**
@@ -87,10 +89,10 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
     {
         $this->load();
 
-        $this->assertContainerBuilderHasServiceDefinitionWithTag('setono_client.event_subscriber.store_cookie', 'kernel.event_subscriber');
-        $this->assertContainerBuilderHasServiceDefinitionWithTag('setono_client.event_subscriber.store_metadata', 'kernel.event_subscriber');
-        $this->assertContainerBuilderHasServiceDefinitionWithTag('setono_client.client_context.cached', 'kernel.event_subscriber');
-        $this->assertContainerBuilderHasServiceDefinitionWithTag('setono_client.controller.client_value_resolver', 'controller.argument_value_resolver');
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreCookieSubscriber::class, 'kernel.event_subscriber');
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreMetadataSubscriber::class, 'kernel.event_subscriber');
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(CachedClientContext::class, 'kernel.event_subscriber');
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(ClientValueResolver::class, 'controller.argument_value_resolver');
     }
 
     /**
