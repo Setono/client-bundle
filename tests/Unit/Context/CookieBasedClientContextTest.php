@@ -81,6 +81,29 @@ final class CookieBasedClientContextTest extends TestCase
     }
 
     /**
+     * A decorator of the client context can call this context more than once per request
+     *
+     * @test
+     */
+    public function it_remembers_every_new_client_it_gives_a_request(): void
+    {
+        $request = new Request();
+        $requestStack = new RequestStack();
+        $requestStack->push($request);
+
+        $cookieJar = new ClientCookieJar(self::COOKIE_NAME, '+365 days');
+        $context = new CookieBasedClientContext($requestStack, $cookieJar, $this->prophesize(MetadataStoreInterface::class)->reveal());
+
+        $firstClient = $context->getClient();
+        $secondClient = $context->getClient();
+
+        self::assertTrue($cookieJar->isNewClient($request, $firstClient->id));
+        self::assertTrue($cookieJar->isNewClient($request, $secondClient->id));
+        self::assertFalse($cookieJar->isNewClient($request, 'client-id'));
+        self::assertFalse($cookieJar->isNewClient(new Request(), $firstClient->id));
+    }
+
+    /**
      * @test
      */
     public function it_gives_every_call_without_a_request_an_anonymous_client(): void

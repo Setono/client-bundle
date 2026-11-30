@@ -17,7 +17,7 @@ The client the request being handled belongs to. It's the source of truth for th
 _Avoid_: resolved client, active client
 
 **New client**:
-A client that the request introduced: the request had no valid client cookie, so it got a new client id.
+A client that the request introduced: the request had no valid client cookie, so it got a new client id. Its metadata is stored only when its client cookie is stored, because no later request could recognize it otherwise.
 _Avoid_: anonymous client (that's a different term), first-time visitor
 
 **Anonymous client**:

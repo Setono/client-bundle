@@ -47,6 +47,7 @@
 
         <service id="Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber">
             <argument type="service" id="Setono\ClientBundle\Context\ClientContextInterface"/>
+            <argument type="service" id="Setono\ClientBundle\Cookie\ClientCookieJar"/>
             <argument type="service" id="Setono\ClientBundle\MetadataStore\MetadataStoreInterface"/>
 
             <tag name="kernel.event_subscriber"/>

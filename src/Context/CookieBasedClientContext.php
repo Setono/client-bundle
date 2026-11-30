@@ -25,10 +25,16 @@ final class CookieBasedClientContext implements ClientContextInterface
     public function getClient(): Client
     {
         $request = $this->requestStack->getMainRequest();
-        $cookie = null === $request ? null : $this->cookieJar->read($request);
-
-        if (null === $cookie) {
+        if (null === $request) {
             return new Client();
+        }
+
+        $cookie = $this->cookieJar->read($request);
+        if (null === $cookie) {
+            $client = new Client();
+            $this->cookieJar->rememberNewClient($request, $client->id);
+
+            return $client;
         }
 
         return new Client($cookie->clientId, $this->metadataStore->load($cookie->clientId));

@@ -9,6 +9,7 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Setono\Client\Client;
 use Setono\ClientBundle\Context\ClientContextInterface;
+use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,7 +42,7 @@ final class StoreMetadataSubscriberTest extends TestCase
         $metadataStore = $this->prophesize(MetadataStoreInterface::class);
         $metadataStore->store($client)->shouldBeCalledOnce();
 
-        $subscriber = new StoreMetadataSubscriber($clientContext->reveal(), $metadataStore->reveal());
+        $subscriber = self::createSubscriber($clientContext->reveal(), $metadataStore->reveal());
         $subscriber->store($this->createFinishRequestEvent(HttpKernelInterface::MAIN_REQUEST));
     }
 
@@ -56,8 +57,13 @@ final class StoreMetadataSubscriberTest extends TestCase
         $metadataStore = $this->prophesize(MetadataStoreInterface::class);
         $metadataStore->store(Argument::cetera())->shouldNotBeCalled();
 
-        $subscriber = new StoreMetadataSubscriber($clientContext->reveal(), $metadataStore->reveal());
+        $subscriber = self::createSubscriber($clientContext->reveal(), $metadataStore->reveal());
         $subscriber->store($this->createFinishRequestEvent(HttpKernelInterface::SUB_REQUEST));
+    }
+
+    private static function createSubscriber(ClientContextInterface $clientContext, MetadataStoreInterface $metadataStore): StoreMetadataSubscriber
+    {
+        return new StoreMetadataSubscriber($clientContext, new ClientCookieJar('setono_client_id', '+365 days'), $metadataStore);
     }
 
     private function createFinishRequestEvent(int $requestType): FinishRequestEvent

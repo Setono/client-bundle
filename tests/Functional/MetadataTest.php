@@ -35,6 +35,49 @@ final class MetadataTest extends FunctionalTestCase
     /**
      * @test
      */
+    public function it_does_not_store_the_metadata_of_a_new_visitor_whose_client_cookie_was_vetoed(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar&skip_cookie=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseNotHasCookie(self::COOKIE_NAME);
+        self::assertSame(0, self::countStoredMetadata());
+    }
+
+    /**
+     * The request fails without a response, so it gets no client cookie, but Symfony still dispatches kernel.finish_request
+     *
+     * @test
+     */
+    public function it_does_not_store_the_metadata_of_a_new_visitor_whose_request_failed(): void
+    {
+        try {
+            $this->browser->request('GET', '/metadata/set-and-fail?key=foo&value=bar');
+            self::fail('The request did not fail');
+        } catch (\RuntimeException $e) {
+            self::assertSame('The request failed after setting the metadata', $e->getMessage());
+        }
+
+        self::assertSame(0, self::countStoredMetadata());
+    }
+
+    /**
+     * @test
+     */
+    public function it_stores_the_metadata_of_a_returning_visitor_whose_client_cookie_was_vetoed(): void
+    {
+        $this->browser->request('GET', '/');
+
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar&skip_cookie=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseNotHasCookie(self::COOKIE_NAME);
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata($this->getClientId()));
+    }
+
+    /**
+     * @test
+     */
     public function it_loads_the_stored_metadata_of_a_returning_visitor(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');

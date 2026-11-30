@@ -50,6 +50,19 @@ final class DecoratedClientContextTest extends FunctionalTestCase
     }
 
     /**
+     * The decorator recognizes the client without the client cookie, so a later request can too
+     *
+     * @test
+     */
+    public function it_stores_the_metadata_of_the_current_client_of_a_decorator_of_the_interface_when_the_client_cookie_was_vetoed(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar&client_id=decorated-client-id&skip_cookie=1');
+
+        self::assertResponseNotHasCookie(self::COOKIE_NAME);
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('decorated-client-id'));
+    }
+
+    /**
      * @test
      */
     public function it_refuses_to_store_a_current_client_id_that_is_not_valid(): void

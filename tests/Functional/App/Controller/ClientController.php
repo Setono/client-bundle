@@ -54,6 +54,13 @@ final class ClientController
         return new Response();
     }
 
+    public function setMetadataAndFail(Request $request, Client $client): never
+    {
+        $client->metadata->set($request->query->getString('key'), $request->query->getString('value'));
+
+        throw new \RuntimeException('The request failed after setting the metadata');
+    }
+
     public function removeMetadata(Request $request, Client $client): Response
     {
         $client->metadata->remove($request->query->getString('key'));

@@ -181,7 +181,8 @@ string; that class defines the format.
 
 Because the cookie identifies a visitor, you may need consent before storing it. Listen to `PreStoreCookieEvent`
 (dispatched on the response, before the cookie is written) and set `$event->store = false` to skip it for that
-request:
+request. The bundle then doesn't store the metadata of a *new client* (a visitor without a valid cookie) either,
+because no later request could recognize it. The metadata of other clients is still stored:
 
 ```php
 use Setono\ClientBundle\Event\PreStoreCookieEvent;
