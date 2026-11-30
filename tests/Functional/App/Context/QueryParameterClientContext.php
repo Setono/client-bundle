@@ -11,9 +11,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * Decorates the interface. Like an application that recognizes a client by other means, e.g. by a logged-in user,
- * it makes the client that the "client_id" query parameter names the current client. It creates a client on every
- * call, like a decorator that doesn't keep the client
+ * Like an application that recognizes a client by other means, e.g. by a logged-in user, it makes the client that the
+ * "client_id" query parameter names the current client. It creates a client on every call, like a decorator that
+ * doesn't keep the client
  */
 #[AsDecorator(ClientContextInterface::class)]
 final class QueryParameterClientContext implements ClientContextInterface

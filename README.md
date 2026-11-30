@@ -276,14 +276,16 @@ final class UserClientContext implements ClientContextInterface
 }
 ```
 
-Decorating `setono_client.client_context.default` works too. The bundle's `CachedClientContext` decorates the interface
-with the lowest priority (`-1024`), so it wraps your decorator and a request gets one client however often it's asked
-for, even if your decorator creates a client on every call. The cookie then stores the client id of your client. It must
-be a non‑empty UTF-8 string of at most 255 bytes.
+The bundle's `CachedClientContext` decorates the interface with the lowest priority (`-1024`), so it wraps your
+decorator and a request gets one client however often it's asked for, even if your decorator creates a client on every
+call. The cookie then stores the client id of your client. It must be a non‑empty UTF-8 string of at most 255 bytes.
 
-Inject `ClientContextInterface`, not `setono_client.client_context.default`: that service id doesn't include
-`CachedClientContext`. Don't decorate `setono_client.client_context.cached` itself. It also listens to
+Inject `ClientContextInterface`, not `CookieBasedClientContext`: it skips `CachedClientContext`, so a request without a
+client cookie would get a new client on every call. Don't decorate `CachedClientContext` itself. It also listens to
 `kernel.terminate`, and Symfony would move that listener to your decorator.
+
+Likewise, inject `MetadataStoreInterface`, not `DoctrineOrmBasedMetadataStore`: it skips your decorators of
+`MetadataStoreInterface`.
 
 ## Contributing
 

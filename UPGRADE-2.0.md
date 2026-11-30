@@ -1,5 +1,21 @@
 # Upgrade from 1.x to 2.0
 
+## Service ids
+
+Every service of the bundle has its class name as id. Replace the 1.x ids:
+
+| 1.x id | 2.0 id |
+| --- | --- |
+| `setono_client.client_context.cookie_based` | `Setono\ClientBundle\Context\CookieBasedClientContext` |
+| `setono_client.client_context.cached` | `Setono\ClientBundle\Context\CachedClientContext` |
+| `setono_client.controller.client_value_resolver` | `Setono\ClientBundle\Controller\ClientValueResolver` |
+| `setono_client.event_subscriber.store_cookie` | `Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber` |
+| `setono_client.event_subscriber.store_metadata` | `Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber` |
+
+### Removed
+
+- `setono_client.client_context.default`. Inject or decorate `Setono\ClientBundle\Context\ClientContextInterface`. Don't inject `CookieBasedClientContext`: it doesn't include `CachedClientContext`, so a request without a client cookie would get a new client on every call, and none of them would match the client cookie.
+
 ## Current client and client cookie
 
 The current client is now the source of truth for the client id, and the client cookie follows it. `CookieBasedClientContext` recognizes the client by the client cookie, `CachedClientContext` gives a request one client, and the bundle reads and writes the client cookie internally.
@@ -28,7 +44,6 @@ The current client is now the source of truth for the client id, and the client 
 
 ### Changed
 
-- `setono_client.client_context.default` is now an alias of `setono_client.client_context.cookie_based`, and it no longer includes `CachedClientContext`, which decorates `ClientContextInterface` instead. Inject `ClientContextInterface`: a service that injects `setono_client.client_context.default` would give a request without a client cookie a new client on every call, and none of them would match the client cookie.
 - `CookieBasedClientContext` no longer decorates another client context.
 - `CachedClientContext` no longer implements `Symfony\Contracts\Service\ResetInterface`, and it is no longer tagged `kernel.reset`. It keeps the client per request instead, and listens to `kernel.terminate` to keep it for that event's listeners.
 - The constructors of `CookieBasedClientContext`, `CachedClientContext` and `StoreCookieSubscriber` changed. The bundle's service definitions wire them.
@@ -38,7 +53,7 @@ The current client is now the source of truth for the client id, and the client 
 
 ### Decorating the client context
 
-Decorate `Setono\ClientBundle\Context\ClientContextInterface`, e.g. with `#[AsDecorator(ClientContextInterface::class)]`, or `setono_client.client_context.default`. You no longer need to pick a priority or implement `ResetInterface`. Don't decorate `setono_client.client_context.cached` itself, because Symfony would move its `kernel.terminate` listener to your decorator. `CachedClientContext` decorates the interface with priority `-1024`, so it wraps your decorator, and a request gets one client even if your decorator creates a client on every call.
+Decorate `Setono\ClientBundle\Context\ClientContextInterface`, e.g. with `#[AsDecorator(ClientContextInterface::class)]`. You no longer need to pick a priority or implement `ResetInterface`. Don't decorate `CachedClientContext` itself, because Symfony would move its `kernel.terminate` listener to your decorator. `CachedClientContext` decorates the interface with priority `-1024`, so it wraps your decorator, and a request gets one client even if your decorator creates a client on every call.
 
 ## Metadata entity mapping
 
@@ -69,7 +84,7 @@ The bundle requires setono/client `^1.3`, whose `Setono\Client\Metadata` tracks 
 
 ## Metadata store
 
-One service loads and stores the metadata of clients: `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`. It replaces the metadata provider and the metadata persister. The bundle's `DoctrineOrmBasedMetadataStore` is `setono_client.metadata_store.doctrine_orm_based`, which `setono_client.metadata_store.default` aliases, and the interface aliases `setono_client.metadata_store.default`.
+One service loads and stores the metadata of clients: `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`. It replaces the metadata provider and the metadata persister. The interface aliases the bundle's `Setono\ClientBundle\MetadataStore\DoctrineOrmBasedMetadataStore`. Inject the interface, not `DoctrineOrmBasedMetadataStore`, which skips your decorators of the interface.
 
 ### Removed
 
@@ -83,7 +98,7 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 
 ### Porting a custom provider or persister
 
-Implement `MetadataStoreInterface`, which does both, and decorate `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`, e.g. with `#[AsDecorator(MetadataStoreInterface::class)]`, or `setono_client.metadata_store.default`. The bundle calls `load()` on every request with a client cookie and `store()` at the end of every main request, so an implementation must keep the two rules of the interface:
+Implement `MetadataStoreInterface`, which does both, and decorate `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`, e.g. with `#[AsDecorator(MetadataStoreInterface::class)]`. The bundle calls `load()` on every request with a client cookie and `store()` at the end of every main request, so an implementation must keep the two rules of the interface:
 
 - `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't touch your storage until it's used, e.g. with `Setono\Client\Metadata::lazy()`.
 - `store(Client $client): void` takes the place of `MetadataPersisterInterface::persist()`. It stores the metadata only when it changed (`$client->metadata->hasChanged()`), and it doesn't load metadata that was never used to find out. `hasChanged()` never loads metadata that `Metadata::lazy()` made.
