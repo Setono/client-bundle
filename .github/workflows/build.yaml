@@ -191,6 +191,70 @@ jobs:
             -   name: "Run phpunit"
                 run: "composer phpunit"
 
+    # The other test jobs run on SQLite, which hides how MySQL and PostgreSQL handle the metadata store's SQL,
+    # e.g. PostgreSQL aborting the surrounding transaction when a statement fails
+    database-tests:
+        name: "Database tests (${{ matrix.database.name }}, ${{ matrix.dependencies }})"
+
+        runs-on: "ubuntu-latest"
+
+        strategy:
+            matrix:
+                php-version:
+                    - "8.2"
+
+                dependencies:
+                    - "lowest"
+                    - "highest"
+
+                database:
+                    -   name: "MySQL 8.4"
+                        image: "mysql:8.4"
+                        port: 3306
+                        health_cmd: "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                        url: "mysql://root:root@127.0.0.1:3306/client_bundle?serverVersion=8.4.0"
+                    -   name: "PostgreSQL 16"
+                        image: "postgres:16"
+                        port: 5432
+                        health_cmd: "pg_isready -U postgres"
+                        url: "postgresql://postgres:root@127.0.0.1:5432/client_bundle?serverVersion=16"
+
+        services:
+            database:
+                image: "${{ matrix.database.image }}"
+                env:
+                    MYSQL_ROOT_PASSWORD: "root"
+                    MYSQL_DATABASE: "client_bundle"
+                    POSTGRES_PASSWORD: "root"
+                    POSTGRES_DB: "client_bundle"
+                ports:
+                    - "${{ matrix.database.port }}:${{ matrix.database.port }}"
+                options: "--health-cmd=\"${{ matrix.database.health_cmd }}\" --health-interval=5s --health-timeout=5s --health-retries=30"
+
+        steps:
+            -   name: "Checkout"
+                uses: "actions/checkout@v4"
+
+            -   name: "Setup PHP, with composer and extensions"
+                uses: "shivammathur/setup-php@v2"
+                with:
+                    php-version: "${{ matrix.php-version }}"
+                    extensions: "pdo_mysql, pdo_pgsql"
+                    coverage: "none"
+                    tools: "flex"
+
+            -   name: "Install composer dependencies"
+                uses: "ramsey/composer-install@v3"
+                with:
+                    dependency-versions: "${{ matrix.dependencies }}"
+                env:
+                    SYMFONY_REQUIRE: "~6.4.0"
+
+            -   name: "Run phpunit"
+                run: "composer phpunit"
+                env:
+                    SETONO_CLIENT_BUNDLE_DATABASE_URL: "${{ matrix.database.url }}"
+
     mutation-testing:
         name: "Mutation Testing"
 
