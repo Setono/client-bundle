@@ -7,7 +7,6 @@ namespace Setono\ClientBundle\Context;
 use Setono\Client\Client;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -16,7 +15,10 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 final class CookieBasedClientContext implements ClientContextInterface
 {
-    private const NEW_CLIENT_IDS_ATTRIBUTE = '_setono_client_new_client_ids';
+    /**
+     * The attribute of the main request that lists the client ids of the new clients this context gave it
+     */
+    public const NEW_CLIENT_IDS_ATTRIBUTE = '_setono_client_new_client_ids';
 
     public function __construct(
         private readonly RequestStack $requestStack,
@@ -33,23 +35,13 @@ final class CookieBasedClientContext implements ClientContextInterface
         }
 
         $cookie = $this->cookieJar->read($request);
-        if (null === $cookie) {
-            $client = new Client();
-            $request->attributes->set(self::NEW_CLIENT_IDS_ATTRIBUTE, [...$request->attributes->all(self::NEW_CLIENT_IDS_ATTRIBUTE), $client->id]);
-
-            return $client;
+        if (null !== $cookie) {
+            return new Client($cookie->clientId, $this->metadataStore->load($cookie->clientId));
         }
 
-        return new Client($cookie->clientId, $this->metadataStore->load($cookie->clientId));
-    }
+        $client = new Client();
+        $request->attributes->set(self::NEW_CLIENT_IDS_ATTRIBUTE, [...$request->attributes->all(self::NEW_CLIENT_IDS_ATTRIBUTE), $client->id]);
 
-    /**
-     * Tells whether this context gave the given main request a new client with the given client id
-     *
-     * @internal
-     */
-    public static function isNewClient(Request $request, string $clientId): bool
-    {
-        return in_array($clientId, $request->attributes->all(self::NEW_CLIENT_IDS_ATTRIBUTE), true);
+        return $client;
     }
 }

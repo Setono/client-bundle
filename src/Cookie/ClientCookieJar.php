@@ -19,14 +19,10 @@ final class ClientCookieJar
 {
     private const MAX_CLIENT_ID_LENGTH = 255;
 
-    /** @var \WeakMap<Request, true> */
-    private readonly \WeakMap $writtenRequests;
-
     public function __construct(
         private readonly string $name,
         private readonly string $expiration,
     ) {
-        $this->writtenRequests = new \WeakMap();
     }
 
     /**
@@ -73,13 +69,6 @@ final class ClientCookieJar
             HttpCookie::create($this->name, $cookie->withLastSeenAt(time())->toString(), $this->expiration)
                 ->withHttpOnly(false), // this allows javascript to read the cookie
         );
-
-        $this->writtenRequests[$request] = true;
-    }
-
-    public function hasWritten(Request $request): bool
-    {
-        return $this->writtenRequests[$request] ?? false;
     }
 
     /**

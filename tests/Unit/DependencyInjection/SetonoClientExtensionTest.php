@@ -11,8 +11,7 @@ use Setono\ClientBundle\Context\CookieBasedClientContext;
 use Setono\ClientBundle\Controller\ClientValueResolver;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\DependencyInjection\SetonoClientExtension;
-use Setono\ClientBundle\EventSubscriber\StoreCookieSubscriber;
-use Setono\ClientBundle\EventSubscriber\StoreMetadataSubscriber;
+use Setono\ClientBundle\EventSubscriber\StoreClientSubscriber;
 use Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore;
 use Setono\ClientBundle\MetadataStore\MetadataStoreInterface;
 use Setono\ClientBundle\MetadataStore\MetadataTableSchemaListener;
@@ -84,8 +83,7 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
     {
         $this->load();
 
-        $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreCookieSubscriber::class, 'kernel.event_subscriber');
-        $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreMetadataSubscriber::class, 'kernel.event_subscriber');
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreClientSubscriber::class, 'kernel.event_subscriber');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(CachedClientContext::class, 'kernel.event_subscriber');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(ClientValueResolver::class, 'controller.argument_value_resolver');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(MetadataTableSchemaListener::class, 'doctrine.event_listener', ['event' => 'postGenerateSchema']);

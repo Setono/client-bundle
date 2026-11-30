@@ -226,13 +226,14 @@ setono_client:
 - **Current client** — `CookieBasedClientContext` recognizes the client by the cookie of the main request. A request
   without a valid cookie gets a *new client*, with a new client id. `CachedClientContext` wraps the client context,
   including your decorators, and gives each request one client, until its `kernel.terminate` listeners are done.
-- **Cookie** — on each main response, `StoreCookieSubscriber` writes the cookie of the current client and bumps
+- **Cookie** — on each main response, `StoreClientSubscriber` writes the cookie of the current client and bumps
   `lastSeenAt`. The cookie always holds the client id of the current client: when that differs from the id in the
   request's cookie (e.g. because a decorator chose another client), the cookie gets the new id and fresh timestamps.
 - **Lazy metadata** — the metadata store (`MetadataStoreInterface`) loads `$client->metadata` lazily, with
   `Metadata::lazy()` from [setono/client](https://github.com/Setono/client). The database is queried only the first time
-  you use it, and a client without a stored row gets empty metadata. The store writes the row only at the end of the
-  request, and only if the metadata changed (`Metadata::hasChanged()`, which doesn't load it).
+  you use it, and a client without a stored row gets empty metadata. `StoreClientSubscriber` stores it on the main
+  response, right after the cookie, and the store writes the row only if the metadata changed
+  (`Metadata::hasChanged()`, which doesn't load it).
 - **Storage** — the store reads and writes its table with DBAL, not with an entity manager, so it never flushes
   changes your application didn't flush, and your Doctrine listeners don't see its writes.
 

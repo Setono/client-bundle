@@ -31,8 +31,8 @@ final class KernelTerminateTest extends FunctionalTestCase
     {
         $this->browser->getCookieJar()->set(new BrowserCookie(self::COOKIE_NAME, (new Cookie('client-id'))->toString(), null, '/', 'localhost'));
 
-        // Neither the route nor the vetoed cookie subscriber uses the client, but StoreMetadataSubscriber gets it on
-        // kernel.finish_request of every main request, while the request is still on the request stack
+        // The route doesn't use the client and the client cookie is vetoed, but StoreClientSubscriber gets the client on
+        // kernel.response of every main request, while the request is still on the request stack
         $this->browser->request('GET', '/no-client?skip_cookie=1&record_client_on_terminate=1');
 
         self::assertSame('client-id', self::getRecordedClientId());

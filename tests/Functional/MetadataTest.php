@@ -45,8 +45,6 @@ final class MetadataTest extends FunctionalTestCase
     }
 
     /**
-     * The request fails without a response, so it gets no client cookie, but Symfony still dispatches kernel.finish_request
-     *
      * @test
      */
     public function it_does_not_store_the_metadata_of_a_new_visitor_whose_request_failed(): void

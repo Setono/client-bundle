@@ -85,7 +85,7 @@ final class CookieBasedClientContextTest extends TestCase
      *
      * @test
      */
-    public function it_remembers_every_new_client_it_gives_a_request(): void
+    public function it_lists_the_client_ids_of_the_new_clients_it_gives_a_request(): void
     {
         $request = new Request();
         $context = $this->createContext($this->prophesize(MetadataStoreInterface::class), $request);
@@ -93,10 +93,7 @@ final class CookieBasedClientContextTest extends TestCase
         $firstClient = $context->getClient();
         $secondClient = $context->getClient();
 
-        self::assertTrue(CookieBasedClientContext::isNewClient($request, $firstClient->id));
-        self::assertTrue(CookieBasedClientContext::isNewClient($request, $secondClient->id));
-        self::assertFalse(CookieBasedClientContext::isNewClient($request, 'client-id'));
-        self::assertFalse(CookieBasedClientContext::isNewClient(new Request(), $firstClient->id));
+        self::assertSame([$firstClient->id, $secondClient->id], $request->attributes->all(CookieBasedClientContext::NEW_CLIENT_IDS_ATTRIBUTE));
     }
 
     /**
