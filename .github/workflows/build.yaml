@@ -157,6 +157,13 @@ jobs:
                 exclude:
                     -   php-version: "8.1"
                         symfony: "~7.0.0"
+
+                # Composer's lowest dependencies have Doctrine ORM 3.0, so this job pins the lowest supported ORM 2
+                include:
+                    -   php-version: "8.1"
+                        dependencies: "lowest"
+                        symfony: "~6.4.0"
+                        orm: "~2.17.0"
         
         steps:
             -   name: "Checkout"
@@ -169,6 +176,10 @@ jobs:
                     extensions: "${{ env.PHP_EXTENSIONS }}"
                     coverage: "none"
                     tools: "flex"
+
+            -   name: "Pin Doctrine ORM"
+                if: "matrix.orm"
+                run: "composer require --no-update --no-interaction \"doctrine/orm:${{ matrix.orm }}\""
 
             -   name: "Install composer dependencies"
                 uses: "ramsey/composer-install@v3"
