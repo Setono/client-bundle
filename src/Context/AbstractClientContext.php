@@ -8,8 +8,8 @@ use Setono\Client\Client;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * A base for client contexts that make up client ids. newClient() makes a client a new client of the main request, so
- * the bundle stores its metadata only when its client cookie is stored, because no later request could recognize it otherwise
+ * A base for client contexts that make up client ids: newClient() makes a client a new client of the main request (see
+ * ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE)
  */
 abstract class AbstractClientContext implements ClientContextInterface
 {

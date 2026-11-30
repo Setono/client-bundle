@@ -11,7 +11,7 @@ final class PreStoreCookieEvent
 {
     /**
      * If you don't want to store the cookie, set this to false. When the current client is a new client, the bundle then
-     * doesn't store its metadata either, because no later request could recognize it
+     * doesn't store its metadata either
      */
     public bool $store = true;
 

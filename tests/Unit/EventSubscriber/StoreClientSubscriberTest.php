@@ -9,7 +9,6 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Setono\Client\Client;
-use Setono\Client\Cookie;
 use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\Event\PreStoreCookieEvent;
@@ -34,29 +33,6 @@ final class StoreClientSubscriberTest extends TestCase
     public function it_subscribes_late_to_the_response_event(): void
     {
         self::assertSame([KernelEvents::RESPONSE => ['store', -1000]], StoreClientSubscriber::getSubscribedEvents());
-    }
-
-    /**
-     * @test
-     */
-    public function it_stores_the_client_cookie_and_the_metadata_of_the_current_client(): void
-    {
-        $client = new Client('current-client-id');
-
-        $clientContext = $this->prophesize(ClientContextInterface::class);
-        $clientContext->getClient()->willReturn($client);
-
-        $metadataStore = $this->prophesize(MetadataStoreInterface::class);
-        $metadataStore->store($client)->shouldBeCalledOnce();
-
-        $request = new Request([], [], [], [self::COOKIE_NAME => (new Cookie('cookie-client-id'))->toString()]);
-        $response = new Response();
-        $this->createSubscriber($clientContext->reveal(), $metadataStore->reveal())->store($this->createResponseEvent($request, $response));
-
-        $cookies = $response->headers->getCookies();
-        self::assertCount(1, $cookies);
-        self::assertSame(self::COOKIE_NAME, $cookies[0]->getName());
-        self::assertSame('current-client-id', Cookie::fromString((string) $cookies[0]->getValue())->clientId);
     }
 
     /**

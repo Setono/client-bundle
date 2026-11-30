@@ -30,7 +30,7 @@ final class StoreClientSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            // Late, like Symfony's session listener, so the kernel.response listeners before it can still change the metadata
+            // Late, so the kernel.response listeners before it can still change the metadata
             KernelEvents::RESPONSE => ['store', -1000],
         ];
     }
@@ -51,7 +51,6 @@ final class StoreClientSubscriber implements EventSubscriberInterface
         if ($preStoreCookieEvent->store) {
             $this->cookieJar->write($request, $response, $client);
         } elseif (in_array($client->id, $request->attributes->all(ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE), true)) {
-            // No later request could recognize a new client without its client cookie
             return;
         }
 

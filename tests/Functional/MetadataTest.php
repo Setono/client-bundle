@@ -45,9 +45,11 @@ final class MetadataTest extends FunctionalTestCase
     }
 
     /**
+     * FunctionalTestCase doesn't catch exceptions, so the failed request ends without a response
+     *
      * @test
      */
-    public function it_does_not_store_the_metadata_of_a_new_visitor_whose_request_failed(): void
+    public function it_does_not_store_metadata_when_the_request_ends_without_a_response(): void
     {
         try {
             $this->browser->request('GET', '/metadata/set-and-fail?key=foo&value=bar');
