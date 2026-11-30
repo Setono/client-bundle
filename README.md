@@ -277,14 +277,12 @@ The bundle's `CachedClientContext` decorates the interface with the lowest prior
 decorator and a request gets one client however often it's asked for, even if your decorator creates a client on every
 call. The cookie then stores the client id of your client. It must be a non‑empty UTF-8 string of at most 255 bytes.
 
-If your decorator makes up a client id of its own, add it to the main request's new client ids, like the bundle does
-for a visitor without a cookie:
+If your decorator makes up a client id of its own, extend `Setono\ClientBundle\Context\AbstractClientContext` and
+create the client with `newClient()`, like the bundle does for a visitor without a cookie:
 
 ```php
-$request->attributes->set(ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE, [
-    ...$request->attributes->all(ClientContextInterface::NEW_CLIENT_IDS_ATTRIBUTE),
-    $client->id,
-]);
+return $this->newClient($mainRequest);                         // a client with a generated client id
+return $this->newClient($mainRequest, new AppClient($clientId)); // or the client you made up
 ```
 
 Then, when the cookie isn't stored, the bundle doesn't store that client's metadata either, because no later request
