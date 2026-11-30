@@ -12,7 +12,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
 
 /**
  * Decorates the interface, like an application that adds behavior to the metadata store. It passes every call on and
- * records the client ids it was called with, so it doesn't change what the other tests see
+ * records the client ids it was called with, so it doesn't change what the other tests see. Like a decorator that also
+ * writes changed metadata elsewhere, it asks the metadata whether it changed, which mustn't load metadata that wasn't used
  */
 #[AsDecorator(MetadataStoreInterface::class)]
 final class TraceableMetadataStore implements MetadataStoreInterface
@@ -22,6 +23,9 @@ final class TraceableMetadataStore implements MetadataStoreInterface
 
     /** @var list<string> */
     public array $storedClientIds = [];
+
+    /** @var list<string> */
+    public array $changedClientIds = [];
 
     public function __construct(
         #[AutowireDecorated]
@@ -39,6 +43,10 @@ final class TraceableMetadataStore implements MetadataStoreInterface
     public function store(Client $client): void
     {
         $this->storedClientIds[] = $client->id;
+
+        if ($client->metadata->hasChanged()) {
+            $this->changedClientIds[] = $client->id;
+        }
 
         $this->decorated->store($client);
     }

@@ -54,15 +54,16 @@ The bundle decides when the container compiles whether its `Setono\ClientBundle\
 
 ## Metadata change tracking
 
-The bundle requires setono/client `^1.2`, whose `Setono\Client\Metadata` tracks its own changes with `hasChanged()`. The bundle's metadata store stores metadata only when it changed, whatever `Metadata` your client context creates. Setting a key to the value and expiry it already has is not a change, so it no longer writes the row.
+The bundle requires setono/client `^1.3`, whose `Setono\Client\Metadata` tracks its own changes with `hasChanged()`. The bundle's metadata store stores metadata only when it changed, whatever `Metadata` your client context creates. Setting a key to the value and expiry it already has is not a change, so it no longer writes the row.
 
 ### Removed
 
 - `Setono\ClientBundle\Client\ChangeAwareMetadata`. Create a `Setono\Client\Metadata` instead, and call `hasChanged()` where you called `isDirty()`.
+- `Setono\ClientBundle\Client\LazyChangeAwareMetadata`. Create lazy metadata with `Setono\Client\Metadata::lazy()`, which calls its loader on the metadata's first use. Its `hasChanged()` doesn't call the loader.
+- The dependency on `symfony/var-exporter`.
 
 ### Changed
 
-- `Setono\ClientBundle\Client\LazyChangeAwareMetadata` is now `Setono\ClientBundle\Client\LazyMetadata`. It's internal and final.
 - Metadata that your client context creates, e.g. a plain `Setono\Client\Metadata`, is no longer stored on every request, only when it changed.
 - In setono/client 1.2, `$client->metadata->set($key, $value)` without a TTL removes any expiry the key had, so the key never expires. With setono/client 1.1, the key kept its expiry. To keep a key expiring, pass the TTL again: `set($key, $value, $ttl)`.
 
@@ -84,7 +85,7 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 
 Implement `MetadataStoreInterface`, which does both, and decorate `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`, e.g. with `#[AsDecorator(MetadataStoreInterface::class)]`, or `setono_client.metadata_store.default`. The bundle calls `load()` on every request with a client cookie and `store()` at the end of every main request, so an implementation must keep the two rules of the interface:
 
-- `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't touch your storage until it's used, e.g. a lazy ghost object.
-- `store(Client $client): void` takes the place of `MetadataPersisterInterface::persist()`. It stores the metadata only when it changed (`$client->metadata->hasChanged()`), and it doesn't load metadata that was never used to find out.
+- `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't touch your storage until it's used, e.g. with `Setono\Client\Metadata::lazy()`.
+- `store(Client $client): void` takes the place of `MetadataPersisterInterface::persist()`. It stores the metadata only when it changed (`$client->metadata->hasChanged()`), and it doesn't load metadata that was never used to find out. `hasChanged()` never loads metadata that `Metadata::lazy()` made.
 
-A decorator that ports only a provider passes `store()` on to the decorated store. A decorator that ports a persister, or adds to the storing, e.g. by also writing changed metadata elsewhere, ports the loading too. The bundle's store keeps to itself whether the metadata it loaded was used, so calling `hasChanged()` on that metadata loads it, which queries the database on every request with a client cookie.
+A decorator that ports only a provider passes `store()` on to the decorated store, and one that ports only a persister passes `load()` on. A decorator of the bundle's store can call `hasChanged()` on the metadata it gets, e.g. to also write changed metadata elsewhere: the bundle's store makes its metadata with `Metadata::lazy()`, so asking costs no query.
