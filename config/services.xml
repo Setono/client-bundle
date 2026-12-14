@@ -29,6 +29,14 @@
             <argument>%setono_client.cookie.expiration%</argument>
         </service>
 
+        <!-- Commands -->
+        <service id="Setono\ClientBundle\Command\PruneMetadataCommand">
+            <argument type="service" id="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore"/>
+            <argument type="service" id="Setono\ClientBundle\Cookie\ClientCookieJar"/>
+
+            <tag name="console.command"/>
+        </service>
+
         <!-- Controller related -->
         <service id="Setono\ClientBundle\Controller\ClientValueResolver">
             <argument type="service" id="Setono\ClientBundle\Context\ClientContextInterface"/>
@@ -46,7 +54,7 @@
             <tag name="kernel.event_subscriber"/>
         </service>
 
-        <!-- Metadata store. Inject the interface, so a decorator of the interface handles both loading and storing -->
+        <!-- Metadata store. Inject the interface, so a decorator of the interface handles loading, storing and touching -->
         <service id="Setono\ClientBundle\MetadataStore\MetadataStoreInterface" alias="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore"/>
 
         <service id="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore">

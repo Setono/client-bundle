@@ -10,7 +10,8 @@ Recognize returning visitors in your Symfony application and attach your own met
 The bundle assigns every visitor a stable **client id**, stored in a first‑party cookie (`setono_client_id` by
 default) that also remembers when the visitor was *first* and *last* seen. On top of that you can persist arbitrary
 **metadata** per client — for example the first Google click id (`gclid`) a visitor arrived with, an A/B test variant,
-or a referrer. Metadata is **lazy**: if you never read or write it, the bundle never touches the database.
+or a referrer. Metadata is **lazy**: if you never read or write it, the bundle doesn't query the database, except for
+one UPDATE on a returning visitor's first request each month, which keeps that visitor's metadata from being pruned.
 
 Typical use cases: first‑party analytics, marketing attribution, returning‑visitor personalization.
 
@@ -18,6 +19,7 @@ Typical use cases: first‑party analytics, marketing attribution, returning‑v
 
 - [Requirements](#requirements)
 - [Installation](#installation)
+  - [Prune the metadata](#prune-the-metadata)
 - [Usage](#usage)
   - [Get the current client](#get-the-current-client)
   - [Read and write metadata](#read-and-write-metadata)
@@ -56,9 +58,9 @@ return [
 ];
 ```
 
-The bundle stores metadata in the table `setono_client__metadata` (columns `client_id` and `metadata`) on your default
-Doctrine connection, and a `postGenerateSchema` listener adds that table to the schema Doctrine generates. If you intend
-to store metadata, create the table with
+The bundle stores metadata in the table `setono_client__metadata` (columns `client_id`, `metadata`, `created_at` and
+`updated_at`) on your default Doctrine connection, and a `postGenerateSchema` listener adds that table to the schema
+Doctrine generates. If you intend to store metadata, create the table with
 [Doctrine Migrations](https://symfony.com/bundles/DoctrineMigrationsBundle/current/index.html):
 
 ```shell
@@ -68,6 +70,20 @@ php bin/console doctrine:migrations:migrate
 
 > If you only need the client id cookie and never store metadata, the table is never queried — but generating it now
 > keeps things simple if you add metadata later.
+
+### Prune the metadata
+
+Every visitor that gets metadata gets a row, bots and one‑time visitors included, so the table grows until you prune it.
+`setono:client:prune-metadata` deletes the rows that no client cookie can reach anymore: those not updated within the
+cookie's lifetime (`setono_client.cookie.expiration`) plus 32 days. Run it regularly, e.g. daily from cron:
+
+```shell
+15 3 * * * php /path/to/your/project/bin/console setono:client:prune-metadata
+```
+
+or from a [Symfony Scheduler](https://symfony.com/doc/current/scheduler.html) task. It deletes 1,000 rows per statement,
+so it holds no long locks, even on the day it deletes every row from before the upgrade, which all got the migration's
+timestamp. The command prints how many rows it deleted.
 
 ## Usage
 
@@ -119,7 +135,8 @@ an *anonymous* client of its own, which is never stored.
 
 `$client->metadata` is a key/value store. Using it for the first time lazily loads the metadata from the database. At
 the end of the request it is stored, but only if it changed: a key was set to a new value or expiry, removed, or
-dropped because it expired. Setting a key to the value and expiry it already has is not a change.
+dropped because it expired. Setting a key to the value and expiry it already has is not a change. Once the last key is
+removed or expired, the client's row is deleted.
 
 ```php
 $metadata = $client->metadata;
@@ -234,9 +251,19 @@ setono_client:
   `Metadata::lazy()` from [setono/client](https://github.com/Setono/client). The database is queried only the first time
   you use it, and a client without a stored row gets empty metadata. `StoreClientSubscriber` stores it on the main
   response, right after the cookie, and the store writes the row only if the metadata changed
-  (`Metadata::hasChanged()`, which doesn't load it).
+  (`Metadata::hasChanged()`, which doesn't load it). Empty metadata deletes the row.
+- **Pruning** — a write sets the row's `updated_at`. A returning client's metadata may not change for months, so on
+  its first request in a calendar month, according to the `lastSeenAt` of its cookie, `StoreClientSubscriber` calls
+  `MetadataStoreInterface::touch()`, which sets `updated_at` without loading the metadata. It skips a new client,
+  which has no row yet, a vetoed cookie, and changed metadata, whose write sets `updated_at` anyway. A valid cookie was
+  last seen within its lifetime, so its row was updated within the lifetime plus 31 days, and
+  `setono:client:prune-metadata` deletes only rows older than the lifetime plus 32 days: the extra day covers daylight
+  saving time and leap years. An expiration in months, e.g. `+13 months`, can still fall up to two days short. A client that your decorator of
+  `ClientContextInterface` recognizes while its cookie is vetoed, e.g. a logged-in user without cookie consent, isn't
+  touched: only its metadata writes update its row.
 - **Storage** — the store reads and writes its table with DBAL, not with an entity manager, so it never flushes
-  changes your application didn't flush, and your Doctrine listeners don't see its writes.
+  changes your application didn't flush, and your Doctrine listeners don't see its writes. It writes the timestamps in
+  UTC.
 
 ## Extending the bundle
 
@@ -322,7 +349,8 @@ client cookie would get a new client on every call. Don't decorate `CachedClient
 `kernel.terminate`, and Symfony would move that listener to your decorator.
 
 Likewise, inject `MetadataStoreInterface`, not `DoctrineDbalBasedMetadataStore`: it skips your decorators of
-`MetadataStoreInterface`.
+`MetadataStoreInterface`. A decorator passes `touch()` on too. A store of your own keeps its own retention:
+`setono:client:prune-metadata` prunes only the bundle's table.
 
 ## Contributing
 

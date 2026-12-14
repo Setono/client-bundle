@@ -60,7 +60,15 @@ Decorate `Setono\ClientBundle\Context\ClientContextInterface`, e.g. with `#[AsDe
 
 ## Metadata table
 
-The bundle stores the metadata in a table that it defines itself: `setono_client__metadata`, with the columns `client_id` (VARCHAR(255), the primary key) and `metadata` (JSON, nullable), on DoctrineBundle's default connection. It adds the table to the schema that Doctrine generates, so `doctrine:migrations:diff` and `doctrine:schema:update` create it. The bundle has no entity anymore.
+The bundle stores the metadata in a table that it defines itself: `setono_client__metadata`, with the columns `client_id` (VARCHAR(255), the primary key), `metadata` (JSON, nullable), `created_at` and `updated_at` (`datetime_immutable` in UTC, not nullable, with the default `CURRENT_TIMESTAMP`), and an index on `updated_at`, on DoctrineBundle's default connection. It adds the table to the schema that Doctrine generates, so `doctrine:migrations:diff` and `doctrine:schema:update` create it. The bundle has no entity anymore.
+
+### Timestamps and pruning
+
+The table only grew in 1.x. Now the bundle can prune the rows that no client cookie can reach anymore, e.g. those of bots and of visitors who never came back:
+
+- Generate a migration with `doctrine:migrations:diff` and run it. It adds `created_at`, `updated_at` and the index. The default gives the rows that already exist the time of the migration, so they're pruned one cookie lifetime plus 32 days later, unless their client returns.
+- Run `setono:client:prune-metadata` regularly, e.g. daily from cron or Symfony Scheduler. It deletes the rows whose `updated_at` is older than the client cookie's lifetime (`setono_client.cookie.expiration`) plus 32 days, and prints how many it deleted. It prunes only the bundle's table: a metadata store of your own keeps its own retention.
+- The bundle now requires `symfony/console`.
 
 ### Removed
 
@@ -71,7 +79,7 @@ The bundle stores the metadata in a table that it defines itself: `setono_client
 
 ### Changed
 
-- The client id column is `client_id`. In 1.x, its name came from your Doctrine naming strategy. Under the Flex recipe's strategy (`doctrine.orm.naming_strategy.underscore_number_aware`), it already is `client_id`, and your schema doesn't change. Under DoctrineBundle's default strategy, which Sylius-Standard uses, it's `clientId` (`clientid` on PostgreSQL), and your next generated migration renames it: `CHANGE clientId client_id` on MySQL, `RENAME COLUMN clientid TO client_id` on PostgreSQL. Check that the migration renames the column rather than dropping it. If it drops the column, rename it by hand first, and the generated migration won't touch it.
+- The client id column is `client_id`. In 1.x, its name came from your Doctrine naming strategy. Under the Flex recipe's strategy (`doctrine.orm.naming_strategy.underscore_number_aware`), it already is `client_id`, and your schema doesn't change. Under DoctrineBundle's default strategy, which Sylius-Standard uses, it's `clientId` (`clientid` on PostgreSQL), and your next generated migration renames it: `CHANGE clientId client_id` on MySQL, `RENAME COLUMN clientid TO client_id` on PostgreSQL. Check that the migration renames the column rather than dropping it. If it drops the column, rename it by hand first, and the generated migration won't change it.
 
 ## Metadata change tracking
 
@@ -86,6 +94,7 @@ The bundle requires setono/client `^1.3`, whose `Setono\Client\Metadata` tracks 
 ### Changed
 
 - Metadata that your client context creates, e.g. a plain `Setono\Client\Metadata`, is no longer stored on every request, only when it changed.
+- When changed metadata is empty, because its last key was removed or expired, the bundle's store deletes the client's row instead of storing empty metadata. A client without a row gets empty metadata.
 - In setono/client 1.2, `$client->metadata->set($key, $value)` without a TTL removes any expiry the key had, so the key never expires. With setono/client 1.1, the key kept its expiry. To keep a key expiring, pass the TTL again: `set($key, $value, $ttl)`.
 
 ## Metadata store
@@ -101,13 +110,15 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 ### Changed
 
 - The constructors of `CookieBasedClientContext` and `StoreClientSubscriber` take a `MetadataStoreInterface`. The bundle's service definitions inject the interface into both, so a decorator of the store loads and stores the metadata of every request.
+- `MetadataStoreInterface` has a third method, `touch(string $clientId): void`. `StoreClientSubscriber` calls it on the first request of each calendar month from a returning client whose client cookie it stores and whose metadata didn't change, so pruning keeps the client's metadata. That's one UPDATE a month per returning client, on a request that doesn't use the metadata otherwise. Implement it in a store of your own, and pass it on in a decorator of the interface.
 - The store reads and writes the metadata with DBAL and starts no entity manager. It no longer flushes your entity manager, so it no longer writes the changes your application didn't flush, and a write that fails because a concurrent request inserted the row first no longer closes your entity manager. Your Doctrine listeners don't see its writes.
 
 ### Porting a custom provider or persister
 
-Implement `MetadataStoreInterface`, which does both, and decorate `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`, e.g. with `#[AsDecorator(MetadataStoreInterface::class)]`. The bundle calls `load()` on every request with a client cookie and `store()` at the end of every main request, so an implementation must keep the two rules of the interface:
+Implement `MetadataStoreInterface`, which does both, and decorate `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`, e.g. with `#[AsDecorator(MetadataStoreInterface::class)]`. The bundle calls `load()` on every request with a client cookie and `store()` at the end of every main request, so an implementation must keep the rules of the interface:
 
-- `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't touch your storage until it's used, e.g. with `Setono\Client\Metadata::lazy()`.
+- `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't read your storage until it's used, e.g. with `Setono\Client\Metadata::lazy()`.
 - `store(Client $client): void` takes the place of `MetadataPersisterInterface::persist()`. It stores the metadata only when it changed (`$client->metadata->hasChanged()`), and it doesn't load metadata that was never used to find out. `hasChanged()` never loads metadata that `Metadata::lazy()` made.
+- `touch(string $clientId): void` is new. It records that the client is still in use, if your storage prunes, and otherwise does nothing. It stores no metadata for a client without any, doesn't load the metadata, and stays cheap.
 
-A decorator that ports only a provider passes `store()` on to the decorated store, and one that ports only a persister passes `load()` on. A decorator of the bundle's store can call `hasChanged()` on the metadata it gets, e.g. to also write changed metadata elsewhere: the bundle's store makes its metadata with `Metadata::lazy()`, so asking costs no query.
+A decorator that ports only a provider passes `store()` and `touch()` on to the decorated store, and one that ports only a persister passes `load()` and `touch()` on. A decorator of the bundle's store can call `hasChanged()` on the metadata it gets, e.g. to also write changed metadata elsewhere: the bundle's store makes its metadata with `Metadata::lazy()`, so asking costs no query.

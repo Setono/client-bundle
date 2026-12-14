@@ -27,6 +27,9 @@ final class TraceableMetadataStore implements MetadataStoreInterface
     /** @var list<string> */
     public array $changedClientIds = [];
 
+    /** @var list<string> */
+    public array $touchedClientIds = [];
+
     public function __construct(
         #[AutowireDecorated]
         private readonly MetadataStoreInterface $decorated,
@@ -49,5 +52,12 @@ final class TraceableMetadataStore implements MetadataStoreInterface
         }
 
         $this->decorated->store($client);
+    }
+
+    public function touch(string $clientId): void
+    {
+        $this->touchedClientIds[] = $clientId;
+
+        $this->decorated->touch($clientId);
     }
 }

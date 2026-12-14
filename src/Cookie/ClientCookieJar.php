@@ -72,6 +72,14 @@ final class ClientCookieJar
     }
 
     /**
+     * In seconds from now, as Symfony's cookie works it out from the expiration for write()
+     */
+    public function getLifetime(): int
+    {
+        return HttpCookie::create($this->name, null, $this->expiration)->getMaxAge();
+    }
+
+    /**
      * A valid client id isn't empty, because all clients with an empty client id would share one client. It's UTF-8 and
      * at most 255 bytes, so it fits the database column, which holds 255 characters. PHP url-decodes cookie values, so a
      * cookie holding %FF gives a client id that isn't UTF-8

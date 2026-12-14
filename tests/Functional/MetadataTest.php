@@ -6,7 +6,6 @@ namespace Setono\ClientBundle\Tests\Functional;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Metadata;
-use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 
 final class MetadataTest extends FunctionalTestCase
 {
@@ -138,9 +137,36 @@ final class MetadataTest extends FunctionalTestCase
 
         $this->browser->request('GET', '/metadata/remove?key=foo');
         self::assertSame(['baz' => 'qux'], self::fetchStoredMetadata($this->getClientId()));
+    }
 
-        $this->browser->request('GET', '/metadata/remove?key=baz');
-        self::assertSame([], self::fetchStoredMetadata($this->getClientId()));
+    /**
+     * @test
+     */
+    public function it_deletes_the_row_when_the_last_key_is_removed(): void
+    {
+        self::insertMetadata('other-client-id', ['foo' => 'bar'], time());
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+
+        $this->browser->request('GET', '/metadata/remove?key=foo');
+
+        self::assertResponseIsSuccessful();
+        self::assertNull(self::fetchStoredMetadata($this->getClientId()));
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('other-client-id'));
+    }
+
+    /**
+     * @test
+     */
+    public function it_deletes_the_row_when_every_key_expired(): void
+    {
+        $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        $clientId = $this->getClientId();
+        self::storeMetadata($clientId, ['foo' => 'bar', Metadata::EXPIRES_KEY => ['foo' => time() - 1]]);
+
+        $this->browser->request('GET', '/metadata');
+
+        self::assertSame([], $this->getResponseData());
+        self::assertNull(self::fetchStoredMetadata($clientId));
     }
 
     /**
@@ -166,6 +192,7 @@ final class MetadataTest extends FunctionalTestCase
     public function it_does_not_query_the_database_when_the_metadata_is_not_used(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        $this->setClientCookie($this->getClientId(), time());
 
         $this->browser->request('GET', '/');
         self::assertResponseIsSuccessful();
@@ -193,6 +220,7 @@ final class MetadataTest extends FunctionalTestCase
     public function it_does_not_query_the_database_for_a_returning_visitor_without_stored_metadata_that_does_not_use_it(): void
     {
         $this->browser->request('GET', '/');
+        $this->setClientCookie($this->getClientId(), time());
 
         $this->browser->request('GET', '/');
 
@@ -207,6 +235,7 @@ final class MetadataTest extends FunctionalTestCase
     public function it_does_not_start_the_database_connection_when_the_metadata_is_not_used(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        $this->setClientCookie($this->getClientId(), time());
 
         $this->browser->request('GET', '/');
 
@@ -406,30 +435,5 @@ final class MetadataTest extends FunctionalTestCase
     private static function hasStartedTheDatabaseConnection(): bool
     {
         return self::getContainer()->initialized('doctrine.dbal.default_connection');
-    }
-
-    /**
-     * Returns the SQL of the queries that the last request executed, as recorded by DoctrineBundle in debug mode
-     *
-     * @return list<string>
-     */
-    private static function getExecutedQueries(): array
-    {
-        $debugDataHolder = self::getContainer()->get('test.doctrine.debug_data_holder');
-        self::assertInstanceOf(DebugDataHolder::class, $debugDataHolder);
-
-        $queries = [];
-        foreach ($debugDataHolder->getData() as $connectionQueries) {
-            self::assertIsArray($connectionQueries);
-
-            foreach ($connectionQueries as $query) {
-                self::assertIsArray($query);
-                self::assertIsString($query['sql']);
-
-                $queries[] = $query['sql'];
-            }
-        }
-
-        return $queries;
     }
 }
