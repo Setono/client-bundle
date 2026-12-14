@@ -9,8 +9,8 @@ use Setono\Client\Client;
 use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentRequestConnection;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Webmozart\Assert\Assert;
 
 final class ClientController
@@ -41,29 +41,30 @@ final class ClientController
         return new JsonResponse(iterator_to_array($client->metadata));
     }
 
-    public function setMetadata(Request $request, Client $client): Response
-    {
-        $ttl = $request->query->get('ttl');
-
-        $client->metadata->set(
-            $request->query->getString('key'),
-            $request->query->getString('value'),
-            null === $ttl ? null : (int) $ttl,
-        );
+    public function setMetadata(
+        Client $client,
+        #[MapQueryParameter]
+        string $key,
+        #[MapQueryParameter]
+        string $value,
+        #[MapQueryParameter]
+        ?int $ttl = null,
+    ): Response {
+        $client->metadata->set($key, $value, $ttl);
 
         return new Response($client->id);
     }
 
-    public function setMetadataAndFail(Request $request, Client $client): never
+    public function setMetadataAndFail(Client $client, #[MapQueryParameter] string $key, #[MapQueryParameter] string $value): never
     {
-        $client->metadata->set($request->query->getString('key'), $request->query->getString('value'));
+        $client->metadata->set($key, $value);
 
         throw new \RuntimeException('The request failed after setting the metadata');
     }
 
-    public function removeMetadata(Request $request, Client $client): Response
+    public function removeMetadata(Client $client, #[MapQueryParameter] string $key): Response
     {
-        $client->metadata->remove($request->query->getString('key'));
+        $client->metadata->remove($key);
 
         return new Response();
     }
@@ -72,9 +73,15 @@ final class ClientController
      * Sets the metadata like setMetadata() does, but simulates a concurrent request from the same client
      * that inserts the client's row right before this request does
      */
-    public function setMetadataConcurrently(Request $request, Client $client, Connection $connection): Response
-    {
-        $client->metadata->set($request->query->getString('key'), $request->query->getString('value'));
+    public function setMetadataConcurrently(
+        Client $client,
+        Connection $connection,
+        #[MapQueryParameter]
+        string $key,
+        #[MapQueryParameter]
+        string $value,
+    ): Response {
+        $client->metadata->set($key, $value);
 
         Assert::isInstanceOf($connection, ConcurrentRequestConnection::class);
         $connection->insertConcurrentlyAfterNextUpdate($client->id);

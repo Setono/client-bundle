@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Setono\ClientBundle\Tests\Functional;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Metadata;
 use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentRequestConnection;
 
@@ -424,23 +423,6 @@ final class MetadataTest extends FunctionalTestCase
         self::assertIsArray($data);
 
         return $data;
-    }
-
-    /**
-     * Tells whether the last request started any entity manager
-     */
-    private static function hasStartedAnEntityManager(): bool
-    {
-        $managerRegistry = self::getContainer()->get('doctrine');
-        self::assertInstanceOf(ManagerRegistry::class, $managerRegistry);
-
-        foreach ($managerRegistry->getManagerNames() as $serviceId) {
-            if (self::getContainer()->initialized($serviceId)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

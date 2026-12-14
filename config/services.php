@@ -59,7 +59,9 @@ return static function (ContainerConfigurator $container): void {
         ->args([
             service(ClientContextInterface::class),
         ])
-        ->tag('controller.argument_value_resolver')
+        // Above DoctrineBundle's EntityValueResolver (110), which can start every entity manager to learn that Client isn't an entity.
+        // Symfony's RequestValueResolver, SessionValueResolver and UserValueResolver run before it at 120 too
+        ->tag('controller.argument_value_resolver', ['priority' => 120])
     ;
 
     $services->set(StoreClientSubscriber::class)

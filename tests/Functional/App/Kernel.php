@@ -94,8 +94,6 @@ final class Kernel extends BaseKernel
                 ],
             ],
             'orm' => [
-                // It asks every entity manager whether a controller argument's class is an entity, which starts them. The application has no entities
-                'controller_resolver' => ['enabled' => false],
                 'default_entity_manager' => 'default',
                 'entity_managers' => [
                     'default' => ['connection' => 'default'],
