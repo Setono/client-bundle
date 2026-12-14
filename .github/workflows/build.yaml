@@ -69,6 +69,14 @@ jobs:
                     -   php-version: "8.1"
                         symfony: "~7.0.0"
 
+                include:
+                    -   php-version: "8.4"
+                        dependencies: "lowest"
+                        symfony: "~8.0.0"
+                    -   php-version: "8.4"
+                        dependencies: "highest"
+                        symfony: "~8.0.0"
+
         steps:
             -   name: "Checkout"
                 uses: "actions/checkout@v4"
@@ -112,6 +120,11 @@ jobs:
                 exclude:
                     -   php-version: "8.1"
                         symfony: "~7.0.0"
+
+                include:
+                    -   php-version: "8.4"
+                        dependencies: "highest"
+                        symfony: "~8.0.0"
         
         steps:
             -   name: "Checkout"
@@ -158,12 +171,18 @@ jobs:
                     -   php-version: "8.1"
                         symfony: "~7.0.0"
 
-                # Composer's lowest dependencies have Doctrine ORM 3.0, so this job pins the lowest supported ORM 2
                 include:
+                    # Composer's lowest dependencies have Doctrine ORM 3.0, so this job pins the lowest supported ORM 2
                     -   php-version: "8.1"
                         dependencies: "lowest"
                         symfony: "~6.4.0"
                         orm: "~2.17.0"
+                    -   php-version: "8.4"
+                        dependencies: "lowest"
+                        symfony: "~8.0.0"
+                    -   php-version: "8.4"
+                        dependencies: "highest"
+                        symfony: "~8.0.0"
         
         steps:
             -   name: "Checkout"
@@ -194,7 +213,7 @@ jobs:
     # The other test jobs run on SQLite, which hides how MySQL and PostgreSQL handle the metadata store's SQL,
     # e.g. PostgreSQL aborting the surrounding transaction when a statement fails
     database-tests:
-        name: "Database tests (${{ matrix.database.name }}, ${{ matrix.dependencies }})"
+        name: "Database tests (${{ matrix.database.name }}, Symfony ${{ matrix.symfony }}, ${{ matrix.dependencies }})"
 
         runs-on: "ubuntu-latest"
 
@@ -202,10 +221,15 @@ jobs:
             matrix:
                 php-version:
                     - "8.2"
+                    - "8.4"
 
                 dependencies:
                     - "lowest"
                     - "highest"
+
+                symfony:
+                    - "~6.4.0"
+                    - "~8.0.0"
 
                 database:
                     -   name: "MySQL 8.4"
@@ -218,6 +242,12 @@ jobs:
                         port: 5432
                         health_cmd: "pg_isready -U postgres"
                         url: "postgresql://postgres:root@127.0.0.1:5432/client_bundle?serverVersion=16"
+
+                exclude:
+                    -   php-version: "8.2"
+                        symfony: "~8.0.0"
+                    -   php-version: "8.4"
+                        symfony: "~6.4.0"
 
         services:
             database:
@@ -248,7 +278,7 @@ jobs:
                 with:
                     dependency-versions: "${{ matrix.dependencies }}"
                 env:
-                    SYMFONY_REQUIRE: "~6.4.0"
+                    SYMFONY_REQUIRE: "${{ matrix.symfony }}"
 
             -   name: "Run phpunit"
                 run: "composer phpunit"
