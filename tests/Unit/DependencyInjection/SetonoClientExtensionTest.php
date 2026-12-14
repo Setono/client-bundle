@@ -86,7 +86,7 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
 
         $this->assertContainerBuilderHasServiceDefinitionWithTag(StoreClientSubscriber::class, 'kernel.event_subscriber');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(CachedClientContext::class, 'kernel.event_subscriber');
-        $this->assertContainerBuilderHasServiceDefinitionWithTag(ClientValueResolver::class, 'controller.argument_value_resolver');
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(ClientValueResolver::class, 'controller.argument_value_resolver', ['priority' => 120]);
         $this->assertContainerBuilderHasServiceDefinitionWithTag(MetadataTableSchemaListener::class, 'doctrine.event_listener', ['event' => 'postGenerateSchema']);
         $this->assertContainerBuilderHasServiceDefinitionWithTag(PruneMetadataCommand::class, 'console.command');
     }

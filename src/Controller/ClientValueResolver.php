@@ -21,6 +21,12 @@ final class ClientValueResolver implements ValueResolverInterface
      */
     public function resolve(Request $request, ArgumentMetadata $argument): array
     {
+        // It runs before RequestAttributeValueResolver, so it steps aside for a request attribute named like the argument,
+        // e.g. a client passed to forward(), as Symfony's RequestValueResolver does
+        if ($request->attributes->has($argument->getName())) {
+            return [];
+        }
+
         $argumentType = $argument->getType();
         if (!is_string($argumentType) || !is_a($argumentType, Client::class, true)) {
             return [];

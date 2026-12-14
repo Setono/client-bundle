@@ -65,6 +65,20 @@ final class ClientValueResolverTest extends TestCase
     /**
      * @test
      */
+    public function it_does_not_resolve_arguments_named_like_a_request_attribute(): void
+    {
+        $clientContext = $this->prophesize(ClientContextInterface::class);
+        $clientContext->getClient()->shouldNotBeCalled();
+
+        $resolver = new ClientValueResolver($clientContext->reveal());
+        $resolved = $resolver->resolve(new Request(attributes: ['foo' => new Client('attribute')]), new ArgumentMetadata('foo', Client::class, false, false, null));
+
+        self::assertSame([], $resolved);
+    }
+
+    /**
+     * @test
+     */
     public function it_does_not_resolve_arguments_that_are_not_clients(): void
     {
         $clientContext = $this->prophesize(ClientContextInterface::class);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\Tests\Functional;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Cookie;
 use Setono\ClientBundle\Tests\Functional\App\Kernel;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -171,6 +172,23 @@ abstract class FunctionalTestCase extends WebTestCase
         }
 
         return $queries;
+    }
+
+    /**
+     * Tells whether the last request started any entity manager
+     */
+    protected static function hasStartedAnEntityManager(): bool
+    {
+        $managerRegistry = self::getContainer()->get('doctrine');
+        self::assertInstanceOf(ManagerRegistry::class, $managerRegistry);
+
+        foreach ($managerRegistry->getManagerNames() as $serviceId) {
+            if (self::getContainer()->initialized($serviceId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected static function getConnection(): Connection
