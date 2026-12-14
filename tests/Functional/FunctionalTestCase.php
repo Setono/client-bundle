@@ -7,8 +7,10 @@ namespace Setono\ClientBundle\Tests\Functional;
 use Doctrine\DBAL\Connection;
 use Setono\Client\Cookie;
 use Setono\ClientBundle\Tests\Functional\App\Kernel;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie as BrowserCookie;
 
 /**
  * Boots the test application. tests/bootstrap.php creates the schema once, and DAMA DoctrineTestBundle rolls back
@@ -46,6 +48,14 @@ abstract class FunctionalTestCase extends WebTestCase
     }
 
     /**
+     * Gives the browser a client cookie that holds the given client id and was last seen at the given time
+     */
+    protected function setClientCookie(string $clientId, int $lastSeenAt): void
+    {
+        $this->browser->getCookieJar()->set(new BrowserCookie(self::COOKIE_NAME, (new Cookie($clientId, 2, 1_000_000_000, $lastSeenAt))->toString(), null, '/', 'localhost'));
+    }
+
+    /**
      * Returns the client id stored in the browser's cookie
      */
     protected function getClientId(): string
@@ -77,6 +87,50 @@ abstract class FunctionalTestCase extends WebTestCase
         return $metadata;
     }
 
+    /**
+     * Returns the created_at and updated_at of the given client's row as Unix timestamps. The store writes them in UTC
+     *
+     * @return array{created_at: int, updated_at: int}
+     */
+    protected static function fetchTimestamps(string $clientId): array
+    {
+        $row = self::getConnection()->fetchAssociative('SELECT created_at, updated_at FROM setono_client__metadata WHERE client_id = ?', [$clientId]);
+        self::assertIsArray($row, sprintf('The client %s has no row', $clientId));
+
+        $timestamps = [];
+        foreach (['created_at', 'updated_at'] as $column) {
+            self::assertIsString($row[$column]);
+            $timestamps[$column] = (new \DateTimeImmutable($row[$column], new \DateTimeZone('UTC')))->getTimestamp();
+        }
+
+        return $timestamps;
+    }
+
+    /**
+     * Stores a row for the given client that was created and last updated at the given time
+     *
+     * @param array<string, mixed> $metadata
+     */
+    protected static function insertMetadata(string $clientId, array $metadata, int $updatedAt): void
+    {
+        self::getConnection()->insert('setono_client__metadata', [
+            'client_id' => $clientId,
+            'metadata' => json_encode($metadata, \JSON_THROW_ON_ERROR),
+            'created_at' => gmdate('Y-m-d H:i:s', $updatedAt),
+            'updated_at' => gmdate('Y-m-d H:i:s', $updatedAt),
+        ]);
+    }
+
+    protected static function storeTimestamps(string $clientId, int $createdAt, int $updatedAt): void
+    {
+        self::getConnection()->update('setono_client__metadata', [
+            'created_at' => gmdate('Y-m-d H:i:s', $createdAt),
+            'updated_at' => gmdate('Y-m-d H:i:s', $updatedAt),
+        ], [
+            'client_id' => $clientId,
+        ]);
+    }
+
     protected static function countStoredMetadata(): int
     {
         $count = self::getConnection()->fetchOne('SELECT COUNT(*) FROM setono_client__metadata');
@@ -95,6 +149,31 @@ abstract class FunctionalTestCase extends WebTestCase
         ], [
             'client_id' => $clientId,
         ]);
+    }
+
+    /**
+     * Returns the SQL of the queries that the last request executed, as recorded by DoctrineBundle in debug mode
+     *
+     * @return list<string>
+     */
+    protected static function getExecutedQueries(): array
+    {
+        $debugDataHolder = self::getContainer()->get('test.doctrine.debug_data_holder');
+        self::assertInstanceOf(DebugDataHolder::class, $debugDataHolder);
+
+        $queries = [];
+        foreach ($debugDataHolder->getData() as $connectionQueries) {
+            self::assertIsArray($connectionQueries);
+
+            foreach ($connectionQueries as $query) {
+                self::assertIsArray($query);
+                self::assertIsString($query['sql']);
+
+                $queries[] = $query['sql'];
+            }
+        }
+
+        return $queries;
     }
 
     protected static function getConnection(): Connection

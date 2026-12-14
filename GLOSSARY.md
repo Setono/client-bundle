@@ -41,3 +41,11 @@ _Avoid_: attributes, properties, client data
 **Changed metadata**:
 Metadata whose values or expiry times differ from what was loaded, including expired keys that were dropped. Setting a key to the value and expiry it already has is not a change. Only changed metadata is stored.
 _Avoid_: dirty metadata, modified metadata
+
+**Touch**:
+To record that a returning client is still in use, so its stored metadata isn't pruned. A client is touched on its first request of each calendar month, unless its metadata changed, which records it anyway.
+_Avoid_: ping, heartbeat
+
+**Prune**:
+To delete the stored metadata that no client cookie can reach anymore: rows not updated within the client cookie's lifetime plus 31 days.
+_Avoid_: purge, garbage-collect, clean up

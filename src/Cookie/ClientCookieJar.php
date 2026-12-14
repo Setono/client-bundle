@@ -72,6 +72,24 @@ final class ClientCookieJar
     }
 
     /**
+     * Returns how many seconds the client cookie lives from now. It reads the expiration with strtotime(), like
+     * write() does through Symfony's cookie
+     *
+     * @throws \LogicException if strtotime() can't parse the expiration
+     */
+    public function getLifetime(): int
+    {
+        $now = time();
+
+        $expiresAt = strtotime($this->expiration, $now);
+        if (false === $expiresAt) {
+            throw new \LogicException(sprintf('The expiration of the client cookie, "%s", is not a time that strtotime() can parse. Check the setono_client.cookie.expiration option', $this->expiration));
+        }
+
+        return $expiresAt - $now;
+    }
+
+    /**
      * A valid client id isn't empty, because all clients with an empty client id would share one client. It's UTF-8 and
      * at most 255 bytes, so it fits the database column, which holds 255 characters. PHP url-decodes cookie values, so a
      * cookie holding %FF gives a client id that isn't UTF-8

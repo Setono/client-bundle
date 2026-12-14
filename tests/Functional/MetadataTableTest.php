@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\Tests\Functional;
 
 use Doctrine\DBAL\Schema\Schema;
+use Doctrine\DBAL\Types\DateTimeImmutableType;
 use Doctrine\DBAL\Types\JsonType;
 use Doctrine\DBAL\Types\StringType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,7 +30,7 @@ final class MetadataTableTest extends FunctionalTestCase
         foreach ($table->getColumns() as $column) {
             $columnNames[] = $column->getName();
         }
-        self::assertSame(['client_id', 'metadata'], $columnNames);
+        self::assertSame(['client_id', 'metadata', 'created_at', 'updated_at'], $columnNames);
 
         $clientId = $table->getColumn('client_id');
         self::assertInstanceOf(StringType::class, $clientId->getType());
@@ -40,7 +41,20 @@ final class MetadataTableTest extends FunctionalTestCase
         self::assertInstanceOf(JsonType::class, $metadata->getType());
         self::assertFalse($metadata->getNotnull());
 
+        foreach (['created_at', 'updated_at'] as $name) {
+            $column = $table->getColumn($name);
+            self::assertInstanceOf(DateTimeImmutableType::class, $column->getType());
+            self::assertTrue($column->getNotnull());
+            self::assertSame('CURRENT_TIMESTAMP', $column->getDefault());
+        }
+
         self::assertSame(['client_id'], $table->getPrimaryKey()?->getColumns());
+
+        $indexedColumns = [];
+        foreach ($table->getIndexes() as $index) {
+            $indexedColumns[] = $index->getColumns();
+        }
+        self::assertContains(['updated_at'], $indexedColumns);
     }
 
     /**

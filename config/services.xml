@@ -29,6 +29,14 @@
             <argument>%setono_client.cookie.expiration%</argument>
         </service>
 
+        <!-- Commands -->
+        <service id="Setono\ClientBundle\Command\PruneMetadataCommand">
+            <argument type="service" id="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore"/>
+            <argument type="service" id="Setono\ClientBundle\Cookie\ClientCookieJar"/>
+
+            <tag name="console.command"/>
+        </service>
+
         <!-- Controller related -->
         <service id="Setono\ClientBundle\Controller\ClientValueResolver">
             <argument type="service" id="Setono\ClientBundle\Context\ClientContextInterface"/>

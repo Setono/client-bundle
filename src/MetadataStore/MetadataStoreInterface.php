@@ -23,4 +23,11 @@ interface MetadataStoreInterface
      * load() returned and that was never used must not be loaded to find out
      */
     public function store(Client $client): void;
+
+    /**
+     * Records that the given client is still in use, so its stored metadata is kept. The bundle calls it on the first
+     * request of each calendar month from a returning client whose metadata didn't change. It must not store metadata for
+     * a client without any, must not load the metadata, and must stay cheap
+     */
+    public function touch(string $clientId): void;
 }

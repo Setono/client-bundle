@@ -32,4 +32,21 @@ final class DecoratedMetadataStoreTest extends FunctionalTestCase
         self::assertSame([$clientId], $metadataStore->changedClientIds);
         self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata($clientId));
     }
+
+    /**
+     * @test
+     */
+    public function it_touches_the_client_through_a_decorator_of_the_interface(): void
+    {
+        $this->setClientCookie('client-id', time() - 32 * 86_400);
+
+        $this->browser->request('GET', '/');
+        self::assertResponseIsSuccessful();
+
+        $metadataStore = self::getContainer()->get(MetadataStoreInterface::class);
+        self::assertInstanceOf(TraceableMetadataStore::class, $metadataStore);
+
+        self::assertSame(['client-id'], $metadataStore->touchedClientIds);
+        self::assertSame([], $metadataStore->changedClientIds);
+    }
 }

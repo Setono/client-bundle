@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Setono\ClientBundle\Tests\Unit\DependencyInjection;
 
 use Matthias\SymfonyDependencyInjectionTest\PhpUnit\AbstractExtensionTestCase;
+use Setono\ClientBundle\Command\PruneMetadataCommand;
 use Setono\ClientBundle\Context\CachedClientContext;
 use Setono\ClientBundle\Context\ClientContextInterface;
 use Setono\ClientBundle\Context\CookieBasedClientContext;
@@ -87,5 +88,6 @@ final class SetonoClientExtensionTest extends AbstractExtensionTestCase
         $this->assertContainerBuilderHasServiceDefinitionWithTag(CachedClientContext::class, 'kernel.event_subscriber');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(ClientValueResolver::class, 'controller.argument_value_resolver');
         $this->assertContainerBuilderHasServiceDefinitionWithTag(MetadataTableSchemaListener::class, 'doctrine.event_listener', ['event' => 'postGenerateSchema']);
+        $this->assertContainerBuilderHasServiceDefinitionWithTag(PruneMetadataCommand::class, 'console.command');
     }
 }
