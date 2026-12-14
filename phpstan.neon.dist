@@ -2,5 +2,6 @@ parameters:
     level: max
     phpVersion: 80100
     paths:
+        - config
         - src
         - tests
