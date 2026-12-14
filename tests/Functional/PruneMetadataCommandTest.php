@@ -7,6 +7,7 @@ namespace Setono\ClientBundle\Tests\Functional;
 use Setono\ClientBundle\Command\PruneMetadataCommand;
 use Setono\ClientBundle\Cookie\ClientCookieJar;
 use Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore;
+use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentRequestConnection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -74,9 +75,50 @@ final class PruneMetadataCommandTest extends FunctionalTestCase
 
         $deleted = self::getMetadataStore()->prune((new \DateTimeImmutable(sprintf('@%d', $cutoff)))->setTimezone(new \DateTimeZone('America/New_York')));
 
-        self::assertSame(1, (int) $deleted);
+        self::assertSame(1, $deleted);
         self::assertNull(self::fetchStoredMetadata('unreachable-client-id'));
         self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('recent-client-id'));
+    }
+
+    /**
+     * @test
+     */
+    public function it_deletes_a_thousand_rows_per_statement(): void
+    {
+        for ($i = 1; $i <= 1_001; ++$i) {
+            self::insertMetadata(sprintf('unreachable-client-id-%d', $i), ['foo' => 'bar'], 1_000_000_000);
+        }
+        self::insertMetadata('recent-client-id', ['foo' => 'bar'], time());
+
+        $deleted = self::getMetadataStore()->prune(new \DateTimeImmutable('-1 day'));
+
+        $clientIdsPerDelete = [];
+        foreach (self::getExecutedQueries() as $sql) {
+            if (1 === preg_match('/^\s*DELETE\b/i', $sql)) {
+                // One placeholder per client id, and one for updated_at
+                $clientIdsPerDelete[] = substr_count($sql, '?') - 1;
+            }
+        }
+        self::assertSame([1_000, 1], $clientIdsPerDelete);
+        self::assertSame(1_001, $deleted);
+        self::assertSame(1, self::countStoredMetadata());
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('recent-client-id'));
+    }
+
+    /**
+     * @test
+     */
+    public function it_keeps_a_row_that_a_concurrent_request_touches_while_it_prunes(): void
+    {
+        self::insertMetadata('returning-client-id', ['foo' => 'bar'], 1_000_000_000);
+        $connection = self::getConnection();
+        self::assertInstanceOf(ConcurrentRequestConnection::class, $connection);
+        $connection->touchConcurrentlyBeforeNextStatement('returning-client-id');
+
+        $deleted = self::getMetadataStore()->prune(new \DateTimeImmutable('-1 day'));
+
+        self::assertSame(0, $deleted);
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata('returning-client-id'));
     }
 
     private static function getMetadataStore(): DoctrineDbalBasedMetadataStore

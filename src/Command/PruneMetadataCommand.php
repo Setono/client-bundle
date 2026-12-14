@@ -32,7 +32,7 @@ final class PruneMetadataCommand extends Command
         // In UTC, so daylight saving time can't shorten the 32 days
         $updatedBefore = (new \DateTimeImmutable(sprintf('@%d', time() - $this->cookieJar->getLifetime())))->sub(new \DateInterval('P32D'));
 
-        $output->writeln(sprintf('Deleted %s metadata rows that no client cookie can reach anymore', $this->metadataStore->prune($updatedBefore)));
+        $output->writeln(sprintf('Deleted %d metadata rows that no client cookie can reach anymore', $this->metadataStore->prune($updatedBefore)));
 
         return Command::SUCCESS;
     }

@@ -7,7 +7,7 @@ namespace Setono\ClientBundle\Tests\Functional\App\Controller;
 use Doctrine\DBAL\Connection;
 use Setono\Client\Client;
 use Setono\ClientBundle\Context\ClientContextInterface;
-use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentInsertConnection;
+use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentRequestConnection;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -76,7 +76,7 @@ final class ClientController
     {
         $client->metadata->set($request->query->getString('key'), $request->query->getString('value'));
 
-        Assert::isInstanceOf($connection, ConcurrentInsertConnection::class);
+        Assert::isInstanceOf($connection, ConcurrentRequestConnection::class);
         $connection->insertConcurrentlyAfterNextUpdate($client->id);
 
         return new Response();

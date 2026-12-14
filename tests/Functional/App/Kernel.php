@@ -9,7 +9,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\DBAL\Connection;
 use Setono\ClientBundle\SetonoClientBundle;
 use Setono\ClientBundle\Tests\Functional\App\Controller\ClientController;
-use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentInsertConnection;
+use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentRequestConnection;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -89,7 +89,7 @@ final class Kernel extends BaseKernel
             'dbal' => [
                 'default_connection' => 'default',
                 'connections' => [
-                    'default' => ['wrapper_class' => ConcurrentInsertConnection::class] + $dbal,
+                    'default' => ['wrapper_class' => ConcurrentRequestConnection::class] + $dbal,
                     'other' => ['url' => 'sqlite:///%kernel.cache_dir%/other.db'] + $dbal,
                 ],
             ],

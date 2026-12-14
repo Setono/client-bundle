@@ -52,14 +52,16 @@ final class MetadataTimestampsTest extends FunctionalTestCase
 
     /**
      * @test
+     *
+     * @dataProvider provideLastSeenAtInAnEarlierMonth
      */
-    public function it_touches_a_returning_client_on_its_first_request_of_a_month(): void
+    public function it_touches_a_returning_client_on_its_first_request_of_a_month(int $lastSeenAt): void
     {
         self::insertMetadata('other-client-id', ['foo' => 'bar'], 1_000_000_000);
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
         $clientId = $this->getClientId();
         self::storeTimestamps($clientId, createdAt: 1_000_000_000, updatedAt: 1_000_000_000);
-        $this->setClientCookie($clientId, self::inAnEarlierMonth());
+        $this->setClientCookie($clientId, $lastSeenAt);
 
         $before = time();
         $this->browser->request('GET', '/');
@@ -160,6 +162,16 @@ final class MetadataTimestampsTest extends FunctionalTestCase
     /**
      * 32 days before now is in an earlier calendar month, whatever the day
      */
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function provideLastSeenAtInAnEarlierMonth(): iterable
+    {
+        yield '32 days ago' => [time() - 32 * 86_400];
+        yield '62 days ago' => [time() - 62 * 86_400];
+        yield 'the same calendar month a year ago' => [(new \DateTimeImmutable('first day of this month 12:00 -1 year', new \DateTimeZone('UTC')))->getTimestamp()];
+    }
+
     private static function inAnEarlierMonth(): int
     {
         return time() - 32 * 86_400;

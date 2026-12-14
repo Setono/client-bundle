@@ -81,8 +81,9 @@ cookie's lifetime (`setono_client.cookie.expiration`) plus 32 days. Run it regul
 15 3 * * * php /path/to/your/project/bin/console setono:client:prune-metadata
 ```
 
-or from a [Symfony Scheduler](https://symfony.com/doc/current/scheduler.html) task. The command prints how many rows it
-deleted.
+or from a [Symfony Scheduler](https://symfony.com/doc/current/scheduler.html) task. It deletes 1,000 rows per statement,
+so it holds no long locks, even on the day it deletes every row from before the upgrade, which all got the migration's
+timestamp. The command prints how many rows it deleted.
 
 ## Usage
 

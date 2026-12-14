@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Setono\ClientBundle\MetadataStore;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Schema\Schema;
@@ -17,6 +18,8 @@ use Setono\Client\Metadata;
 final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
 {
     private const TABLE = 'setono_client__metadata';
+
+    private const PRUNE_BATCH_SIZE = 1_000;
 
     /**
      * @param \Closure(): Connection $connection
@@ -83,15 +86,39 @@ final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
     }
 
     /**
-     * @return int|string the number of deleted rows, which DBAL gives as a numeric string beyond PHP_INT_MAX
+     * Deletes a batch of rows per statement, so no statement locks many rows for long or makes replicas lag, even when
+     * it deletes every row from before the upgrade, which all got the migration's timestamp. The SELECT locks nothing,
+     * and the DELETE checks updated_at again, so it keeps a row that a request touched in between
+     *
+     * @return int the number of deleted rows
      */
-    public function prune(\DateTimeInterface $updatedBefore): int|string
+    public function prune(\DateTimeInterface $updatedBefore): int
     {
-        return ($this->connection)()->executeStatement(
-            sprintf('DELETE FROM %s WHERE updated_at < ?', self::TABLE),
-            [\DateTimeImmutable::createFromInterface($updatedBefore)->setTimezone(new \DateTimeZone('UTC'))],
-            [Types::DATETIME_IMMUTABLE],
-        );
+        $connection = ($this->connection)();
+        $updatedBefore = \DateTimeImmutable::createFromInterface($updatedBefore)->setTimezone(new \DateTimeZone('UTC'));
+
+        $deleted = 0;
+
+        while ([] !== $clientIds = $connection->createQueryBuilder()
+            ->select('client_id')
+            ->from(self::TABLE)
+            ->where('updated_at < :updated_before')
+            ->setParameter('updated_before', $updatedBefore, Types::DATETIME_IMMUTABLE)
+            ->setMaxResults(self::PRUNE_BATCH_SIZE)
+            ->executeQuery()
+            ->fetchFirstColumn()
+        ) {
+            /** @var int $batchDeleted DBAL gives a numeric string only for a count beyond PHP_INT_MAX */
+            $batchDeleted = $connection->executeStatement(
+                sprintf('DELETE FROM %s WHERE client_id IN (?) AND updated_at < ?', self::TABLE),
+                [$clientIds, $updatedBefore],
+                [ArrayParameterType::STRING, Types::DATETIME_IMMUTABLE],
+            );
+
+            $deleted += $batchDeleted;
+        }
+
+        return $deleted;
     }
 
     public function configureSchema(Schema $schema, Connection $connection): void
