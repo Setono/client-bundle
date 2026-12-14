@@ -28,8 +28,8 @@ return static function (ContainerConfigurator $container): void {
         ])
     ;
 
-    // Decorates the interface with the lowest priority, so it also wraps the decorators of the application.
-    // Inject the interface: CookieBasedClientContext doesn't include it
+    // The negative priority puts it outside the application's decorators of the interface, so a request gets one client
+    // even from a decorator that creates a client on every call. Inject the interface: injecting CookieBasedClientContext skips the cache
     $services->set(CachedClientContext::class)
         ->decorate(ClientContextInterface::class, priority: -1024)
         ->args([
