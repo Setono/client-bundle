@@ -56,6 +56,7 @@ jobs:
                 php-version:
                     - "8.1"
                     - "8.2"
+                    - "8.4"
 
                 dependencies:
                     - "lowest"
@@ -63,19 +64,27 @@ jobs:
 
                 symfony:
                     - "~6.4.0"
-                    - "~7.0.0"
-                
+                    - "~7.4.0"
+                    - "~8.0.0"
+                    - "~8.1.0"
+                    - "~8.2.0"
+
+                # Symfony 7.4 requires PHP 8.2, and Symfony 8 requires PHP 8.4
                 exclude:
                     -   php-version: "8.1"
-                        symfony: "~7.0.0"
-
-                include:
-                    -   php-version: "8.4"
-                        dependencies: "lowest"
+                        symfony: "~7.4.0"
+                    -   php-version: "8.1"
                         symfony: "~8.0.0"
-                    -   php-version: "8.4"
-                        dependencies: "highest"
+                    -   php-version: "8.1"
+                        symfony: "~8.1.0"
+                    -   php-version: "8.1"
+                        symfony: "~8.2.0"
+                    -   php-version: "8.2"
                         symfony: "~8.0.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.1.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.2.0"
 
         steps:
             -   name: "Checkout"
@@ -109,22 +118,34 @@ jobs:
                 php-version:
                     - "8.1"
                     - "8.2"
+                    - "8.4"
 
                 dependencies:
                     - "highest"
 
                 symfony:
                     - "~6.4.0"
-                    - "~7.0.0"
-                
+                    - "~7.4.0"
+                    - "~8.0.0"
+                    - "~8.1.0"
+                    - "~8.2.0"
+
+                # Symfony 7.4 requires PHP 8.2, and Symfony 8 requires PHP 8.4
                 exclude:
                     -   php-version: "8.1"
-                        symfony: "~7.0.0"
-
-                include:
-                    -   php-version: "8.4"
-                        dependencies: "highest"
+                        symfony: "~7.4.0"
+                    -   php-version: "8.1"
                         symfony: "~8.0.0"
+                    -   php-version: "8.1"
+                        symfony: "~8.1.0"
+                    -   php-version: "8.1"
+                        symfony: "~8.2.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.0.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.1.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.2.0"
         
         steps:
             -   name: "Checkout"
@@ -158,6 +179,7 @@ jobs:
                 php-version:
                     - "8.1"
                     - "8.2"
+                    - "8.4"
 
                 dependencies:
                     - "lowest"
@@ -165,11 +187,27 @@ jobs:
 
                 symfony:
                     - "~6.4.0"
-                    - "~7.0.0"
-                
+                    - "~7.4.0"
+                    - "~8.0.0"
+                    - "~8.1.0"
+                    - "~8.2.0"
+
+                # Symfony 7.4 requires PHP 8.2, and Symfony 8 requires PHP 8.4
                 exclude:
                     -   php-version: "8.1"
-                        symfony: "~7.0.0"
+                        symfony: "~7.4.0"
+                    -   php-version: "8.1"
+                        symfony: "~8.0.0"
+                    -   php-version: "8.1"
+                        symfony: "~8.1.0"
+                    -   php-version: "8.1"
+                        symfony: "~8.2.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.0.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.1.0"
+                    -   php-version: "8.2"
+                        symfony: "~8.2.0"
 
                 include:
                     # Composer's lowest dependencies have Doctrine ORM 3.0, so this job pins the lowest supported ORM 2
@@ -177,12 +215,6 @@ jobs:
                         dependencies: "lowest"
                         symfony: "~6.4.0"
                         orm: "~2.17.0"
-                    -   php-version: "8.4"
-                        dependencies: "lowest"
-                        symfony: "~8.0.0"
-                    -   php-version: "8.4"
-                        dependencies: "highest"
-                        symfony: "~8.0.0"
         
         steps:
             -   name: "Checkout"

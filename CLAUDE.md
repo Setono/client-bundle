@@ -10,7 +10,7 @@ This is a library/bundle — there is no runnable application here. It is exerci
 
 ## Commands
 
-PHP 8.1+ is required (CI runs 8.1 and 8.2, and 8.4 for Symfony 8, which requires it). The dev tooling is the individually-pinned set from `setono/code-quality-pack` (inlined into `require-dev` rather than depending on the meta-package); PHPUnit is held at `^10.5` so PHP 8.1 stays supported (PHPUnit 11 needs 8.2).
+PHP 8.1+ is required (CI runs 8.1, 8.2 and 8.4). The dev tooling is the individually-pinned set from `setono/code-quality-pack` (inlined into `require-dev` rather than depending on the meta-package); PHPUnit is held at `^10.5` so PHP 8.1 stays supported (PHPUnit 11 needs 8.2).
 
 - Tests: `composer phpunit` (or `vendor/bin/phpunit`) runs both suites; pick one with `--testsuite unit` or `--testsuite functional`
   - `tests/Unit`: isolated classes with Prophecy doubles.
@@ -23,7 +23,7 @@ PHP 8.1+ is required (CI runs 8.1 and 8.2, and 8.4 for Symfony 8, which requires
 - Dependency analysis: `vendor/bin/composer-dependency-analyser` (no composer script; see `composer-dependency-analyser.php`)
 - Rector (dry-run): `vendor/bin/rector process --dry-run` (config in `rector.php`, `withPhpSets(php81: true)`; not run in CI)
 
-CI (`.github/workflows/build.yaml`) runs the dependency analysis, static analysis and unit test jobs on PHP 8.1 with Symfony 6.4, PHP 8.2 with Symfony 6.4 and 7.0, and PHP 8.4 with Symfony 8.0, which only installs with DoctrineBundle 3, so with DBAL 4 and ORM 3. Its coding standards job additionally runs `composer validate --strict` and `composer normalize --dry-run`, on PHP 8.1. Mutation testing and code coverage run on PHP 8.2. The unit test jobs run on SQLite; the PHP 8.1 lowest one pins `doctrine/orm ~2.17.0`, because Composer's lowest dependencies otherwise resolve ORM 3.0. The database test jobs run the suite against MySQL 8.4 and PostgreSQL 16 service containers, on Symfony 6.4 with PHP 8.2 and on Symfony 8.0 with PHP 8.4, with the lowest and the highest dependencies, through `SETONO_CLIENT_BUNDLE_DATABASE_URL`.
+CI (`.github/workflows/build.yaml`) runs the dependency analysis, static analysis and unit test jobs on PHP 8.1, 8.2 and 8.4, each with every Symfony version out of 6.4, 7.4, 8.0, 8.1 and 8.2 that it installs: Symfony 7.4 requires PHP 8.2, and Symfony 8 requires PHP 8.4. Symfony 8 only installs with DoctrineBundle 3, so with DBAL 4 and ORM 3. Its coding standards job additionally runs `composer validate --strict` and `composer normalize --dry-run`, on PHP 8.1. Mutation testing and code coverage run on PHP 8.2. The unit test jobs run on SQLite; the PHP 8.1 lowest one pins `doctrine/orm ~2.17.0`, because Composer's lowest dependencies otherwise resolve ORM 3.0. The database test jobs run the suite against MySQL 8.4 and PostgreSQL 16 service containers, on Symfony 6.4 with PHP 8.2 and on Symfony 8.0 with PHP 8.4, with the lowest and the highest dependencies, through `SETONO_CLIENT_BUNDLE_DATABASE_URL`.
 
 Branches: `2.x` (the default) is the next major and may break BC; `1.x` is the 1.x maintenance line. The Roave BC check (`.github/workflows/backwards-compatibility-check.yaml`) runs on PRs into `1.x` and skips PRs into `2.x` until 2.0.0 is released.
 
