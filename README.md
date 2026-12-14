@@ -136,7 +136,8 @@ an *anonymous* client of its own, which is never stored.
 `$client->metadata` is a key/value store. Using it for the first time lazily loads the metadata from the database. At
 the end of the request it is stored, but only if it changed: a key was set to a new value or expiry, removed, or
 dropped because it expired. Setting a key to the value and expiry it already has is not a change. Once the last key is
-removed or expired, the client's row is deleted.
+removed or expired, the client's row is deleted. When concurrent requests of the same client both change its metadata,
+the one that stores last wins: its metadata replaces the other's, even when they changed different keys.
 
 ```php
 $metadata = $client->metadata;

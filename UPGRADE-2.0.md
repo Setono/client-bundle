@@ -111,7 +111,8 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 
 - The constructors of `CookieBasedClientContext` and `StoreClientSubscriber` take a `MetadataStoreInterface`. The bundle's service definitions inject the interface into both, so a decorator of the store loads and stores the metadata of every request.
 - `MetadataStoreInterface` has a third method, `touch(string $clientId): void`. `StoreClientSubscriber` calls it on the first request of each calendar month from a returning client whose client cookie it stores and whose metadata didn't change, so pruning keeps the client's metadata. That's one UPDATE a month per returning client, on a request that doesn't use the metadata otherwise. Implement it in a store of your own, and pass it on in a decorator of the interface.
-- The store reads and writes the metadata with DBAL and starts no entity manager. It no longer flushes your entity manager, so it no longer writes the changes your application didn't flush, and a write that fails because a concurrent request inserted the row first no longer closes your entity manager. Your Doctrine listeners don't see its writes.
+- The store reads and writes the metadata with DBAL and starts no entity manager. It no longer flushes your entity manager, so it no longer writes the changes your application didn't flush, and an INSERT that fails because a concurrent request inserted the row first no longer closes your entity manager. Your Doctrine listeners don't see its writes.
+- When a concurrent request inserted a client's row first, the store's write updates that row with its own metadata, so the request that stores last wins, as it does when the row exists. Before, the first INSERT won.
 
 ### Porting a custom provider or persister
 
