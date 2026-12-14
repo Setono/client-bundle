@@ -47,5 +47,5 @@ To record that a returning client is still in use, so its stored metadata isn't 
 _Avoid_: ping, heartbeat
 
 **Prune**:
-To delete the stored metadata that no client cookie can reach anymore: rows not updated within the client cookie's lifetime plus 31 days.
+To delete the stored metadata that no client cookie can reach anymore: rows not updated within the client cookie's lifetime plus 32 days.
 _Avoid_: purge, garbage-collect, clean up

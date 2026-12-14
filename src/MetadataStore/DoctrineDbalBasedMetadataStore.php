@@ -83,15 +83,13 @@ final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
     }
 
     /**
-     * @param int $updatedBefore a Unix timestamp
-     *
      * @return int|string the number of deleted rows, which DBAL gives as a numeric string beyond PHP_INT_MAX
      */
-    public function prune(int $updatedBefore): int|string
+    public function prune(\DateTimeInterface $updatedBefore): int|string
     {
         return ($this->connection)()->executeStatement(
             sprintf('DELETE FROM %s WHERE updated_at < ?', self::TABLE),
-            [new \DateTimeImmutable(sprintf('@%d', $updatedBefore))],
+            [\DateTimeImmutable::createFromInterface($updatedBefore)->setTimezone(new \DateTimeZone('UTC'))],
             [Types::DATETIME_IMMUTABLE],
         );
     }

@@ -66,8 +66,8 @@ The bundle stores the metadata in a table that it defines itself: `setono_client
 
 The table only grew in 1.x. Now the bundle can prune the rows that no client cookie can reach anymore, e.g. those of bots and of visitors who never came back:
 
-- Generate a migration with `doctrine:migrations:diff` and run it. It adds `created_at`, `updated_at` and the index. The default gives the rows that already exist the time of the migration, so they're pruned one cookie lifetime plus 31 days later, unless their client returns.
-- Run `setono:client:prune-metadata` regularly, e.g. daily from cron or Symfony Scheduler. It deletes the rows whose `updated_at` is older than the client cookie's lifetime (`setono_client.cookie.expiration`) plus 31 days, and prints how many it deleted. It prunes only the bundle's table: a metadata store of your own keeps its own retention.
+- Generate a migration with `doctrine:migrations:diff` and run it. It adds `created_at`, `updated_at` and the index. The default gives the rows that already exist the time of the migration, so they're pruned one cookie lifetime plus 32 days later, unless their client returns.
+- Run `setono:client:prune-metadata` regularly, e.g. daily from cron or Symfony Scheduler. It deletes the rows whose `updated_at` is older than the client cookie's lifetime (`setono_client.cookie.expiration`) plus 32 days, and prints how many it deleted. It prunes only the bundle's table: a metadata store of your own keeps its own retention.
 - The bundle now requires `symfony/console`.
 
 ### Removed

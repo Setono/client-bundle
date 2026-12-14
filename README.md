@@ -75,7 +75,7 @@ php bin/console doctrine:migrations:migrate
 
 Every visitor that gets metadata gets a row, bots and one‑time visitors included, so the table grows until you prune it.
 `setono:client:prune-metadata` deletes the rows that no client cookie can reach anymore: those not updated within the
-cookie's lifetime (`setono_client.cookie.expiration`) plus 31 days. Run it regularly, e.g. daily from cron:
+cookie's lifetime (`setono_client.cookie.expiration`) plus 32 days. Run it regularly, e.g. daily from cron:
 
 ```shell
 15 3 * * * php /path/to/your/project/bin/console setono:client:prune-metadata
@@ -255,8 +255,9 @@ setono_client:
   its first request in a calendar month, according to the `lastSeenAt` of its cookie, `StoreClientSubscriber` calls
   `MetadataStoreInterface::touch()`, which sets `updated_at` without loading the metadata. It skips a new client,
   which has no row yet, a vetoed cookie, and changed metadata, whose write sets `updated_at` anyway. A valid cookie was
-  last seen within its lifetime, so its row was updated within the lifetime plus a month, and
-  `setono:client:prune-metadata` deletes only rows older than that. A client that your decorator of
+  last seen within its lifetime, so its row was updated within the lifetime plus 31 days, and
+  `setono:client:prune-metadata` deletes only rows older than the lifetime plus 32 days: the extra day covers daylight
+  saving time and leap years. An expiration in months, e.g. `+13 months`, can still fall up to two days short. A client that your decorator of
   `ClientContextInterface` recognizes while its cookie is vetoed, e.g. a logged-in user without cookie consent, isn't
   touched: only its metadata writes update its row.
 - **Storage** — the store reads and writes its table with DBAL, not with an entity manager, so it never flushes
