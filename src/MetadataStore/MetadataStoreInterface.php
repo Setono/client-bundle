@@ -14,7 +14,7 @@ use Setono\Client\Metadata;
 interface MetadataStoreInterface
 {
     /**
-     * Returns the metadata of the given client. The returned metadata must not touch the storage until it's used
+     * Returns the metadata of the given client. The returned metadata must not read the storage until it's used
      */
     public function load(string $clientId): Metadata;
 

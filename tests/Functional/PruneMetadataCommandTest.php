@@ -10,10 +10,6 @@ use Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * A client with a valid client cookie had its row refreshed within the cookie's lifetime plus a month, so the command
- * deletes only the rows that no client cookie can reach anymore
- */
 final class PruneMetadataCommandTest extends FunctionalTestCase
 {
     private const DAY = 86_400;

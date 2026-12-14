@@ -79,7 +79,7 @@ The table only grew in 1.x. Now the bundle can prune the rows that no client coo
 
 ### Changed
 
-- The client id column is `client_id`. In 1.x, its name came from your Doctrine naming strategy. Under the Flex recipe's strategy (`doctrine.orm.naming_strategy.underscore_number_aware`), it already is `client_id`, and your schema doesn't change. Under DoctrineBundle's default strategy, which Sylius-Standard uses, it's `clientId` (`clientid` on PostgreSQL), and your next generated migration renames it: `CHANGE clientId client_id` on MySQL, `RENAME COLUMN clientid TO client_id` on PostgreSQL. Check that the migration renames the column rather than dropping it. If it drops the column, rename it by hand first, and the generated migration won't touch it.
+- The client id column is `client_id`. In 1.x, its name came from your Doctrine naming strategy. Under the Flex recipe's strategy (`doctrine.orm.naming_strategy.underscore_number_aware`), it already is `client_id`, and your schema doesn't change. Under DoctrineBundle's default strategy, which Sylius-Standard uses, it's `clientId` (`clientid` on PostgreSQL), and your next generated migration renames it: `CHANGE clientId client_id` on MySQL, `RENAME COLUMN clientid TO client_id` on PostgreSQL. Check that the migration renames the column rather than dropping it. If it drops the column, rename it by hand first, and the generated migration won't change it.
 
 ## Metadata change tracking
 
@@ -117,7 +117,7 @@ One service loads and stores the metadata of clients: `Setono\ClientBundle\Metad
 
 Implement `MetadataStoreInterface`, which does both, and decorate `Setono\ClientBundle\MetadataStore\MetadataStoreInterface`, e.g. with `#[AsDecorator(MetadataStoreInterface::class)]`. The bundle calls `load()` on every request with a client cookie and `store()` at the end of every main request, so an implementation must keep the rules of the interface:
 
-- `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't touch your storage until it's used, e.g. with `Setono\Client\Metadata::lazy()`.
+- `load(string $clientId): Metadata` takes the place of `MetadataProviderInterface::getMetadata()`. It returns metadata that doesn't read your storage until it's used, e.g. with `Setono\Client\Metadata::lazy()`.
 - `store(Client $client): void` takes the place of `MetadataPersisterInterface::persist()`. It stores the metadata only when it changed (`$client->metadata->hasChanged()`), and it doesn't load metadata that was never used to find out. `hasChanged()` never loads metadata that `Metadata::lazy()` made.
 - `touch(string $clientId): void` is new. It records that the client is still in use, if your storage prunes, and otherwise does nothing. It stores no metadata for a client without any, doesn't load the metadata, and stays cheap.
 

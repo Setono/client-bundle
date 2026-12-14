@@ -12,9 +12,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * A client with a valid client cookie was seen within the cookie's lifetime, and the bundle refreshes its row on its
- * first request of each calendar month. So a row that wasn't updated within the lifetime plus 31 days belongs to no
- * client cookie
+ * A client with a valid client cookie was seen within the cookie's lifetime, and the bundle touches it on its first
+ * request of each calendar month. So a row that wasn't updated within the lifetime plus 31 days belongs to no client
+ * cookie
  */
 #[AsCommand(name: 'setono:client:prune-metadata', description: 'Deletes the metadata rows that no client cookie can reach anymore')]
 final class PruneMetadataCommand extends Command

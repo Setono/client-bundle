@@ -72,21 +72,11 @@ final class ClientCookieJar
     }
 
     /**
-     * Returns how many seconds the client cookie lives from now. It reads the expiration with strtotime(), like
-     * write() does through Symfony's cookie
-     *
-     * @throws \LogicException if strtotime() can't parse the expiration
+     * In seconds from now, as Symfony's cookie works it out from the expiration for write()
      */
     public function getLifetime(): int
     {
-        $now = time();
-
-        $expiresAt = strtotime($this->expiration, $now);
-        if (false === $expiresAt) {
-            throw new \LogicException(sprintf('The expiration of the client cookie, "%s", is not a time that strtotime() can parse. Check the setono_client.cookie.expiration option', $this->expiration));
-        }
-
-        return $expiresAt - $now;
+        return HttpCookie::create($this->name, null, $this->expiration)->getMaxAge();
     }
 
     /**

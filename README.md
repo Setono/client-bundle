@@ -253,12 +253,12 @@ setono_client:
   (`Metadata::hasChanged()`, which doesn't load it). Empty metadata deletes the row.
 - **Pruning** — a write sets the row's `updated_at`. A returning client's metadata may not change for months, so on
   its first request in a calendar month, according to the `lastSeenAt` of its cookie, `StoreClientSubscriber` calls
-  `MetadataStoreInterface::touch()`, which refreshes `updated_at` without loading the metadata. It skips a new client,
-  which has no row yet, a vetoed cookie, and changed metadata, whose write refreshes the row anyway. A valid cookie was
-  last seen within its lifetime, so its row was refreshed within the lifetime plus a month, and
+  `MetadataStoreInterface::touch()`, which sets `updated_at` without loading the metadata. It skips a new client,
+  which has no row yet, a vetoed cookie, and changed metadata, whose write sets `updated_at` anyway. A valid cookie was
+  last seen within its lifetime, so its row was updated within the lifetime plus a month, and
   `setono:client:prune-metadata` deletes only rows older than that. A client that your decorator of
   `ClientContextInterface` recognizes while its cookie is vetoed, e.g. a logged-in user without cookie consent, isn't
-  touched: only its metadata writes refresh its row.
+  touched: only its metadata writes update its row.
 - **Storage** — the store reads and writes its table with DBAL, not with an entity manager, so it never flushes
   changes your application didn't flush, and your Doctrine listeners don't see its writes. It writes the timestamps in
   UTC.

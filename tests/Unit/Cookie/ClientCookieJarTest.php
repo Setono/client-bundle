@@ -246,24 +246,14 @@ final class ClientCookieJarTest extends TestCase
     }
 
     /**
-     * Seconds, because a lifetime in days changes with daylight saving time in PHP's default time zone
+     * Minutes, because a lifetime in days changes with daylight saving time in PHP's default time zone. The delta allows
+     * for a second that passes between parsing the expiration and asking for the lifetime
      *
      * @test
      */
     public function it_tells_the_lifetime_of_the_cookie(): void
     {
-        self::assertSame(5_400, self::createJar(expiration: '+90 minutes')->getLifetime());
-    }
-
-    /**
-     * @test
-     */
-    public function it_refuses_to_tell_the_lifetime_of_an_expiration_that_strtotime_does_not_parse(): void
-    {
-        $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('"not a time"');
-
-        self::createJar(expiration: 'not a time')->getLifetime();
+        self::assertEqualsWithDelta(5_400, self::createJar(expiration: '+90 minutes')->getLifetime(), 1);
     }
 
     private static function createJar(string $name = self::COOKIE_NAME, string $expiration = '+365 days'): ClientCookieJar

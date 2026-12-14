@@ -54,7 +54,7 @@
             <tag name="kernel.event_subscriber"/>
         </service>
 
-        <!-- Metadata store. Inject the interface, so a decorator of the interface handles both loading and storing -->
+        <!-- Metadata store. Inject the interface, so a decorator of the interface handles loading, storing and touching -->
         <service id="Setono\ClientBundle\MetadataStore\MetadataStoreInterface" alias="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore"/>
 
         <service id="Setono\ClientBundle\MetadataStore\DoctrineDbalBasedMetadataStore">

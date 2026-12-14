@@ -35,7 +35,7 @@ final class MetadataTimestampsTest extends FunctionalTestCase
     /**
      * @test
      */
-    public function it_refreshes_updated_at_when_the_metadata_changes(): void
+    public function it_sets_updated_at_when_the_metadata_changes(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
         $clientId = $this->getClientId();
@@ -53,7 +53,7 @@ final class MetadataTimestampsTest extends FunctionalTestCase
     /**
      * @test
      */
-    public function it_refreshes_updated_at_on_the_first_request_of_a_month_from_a_returning_client(): void
+    public function it_touches_a_returning_client_on_its_first_request_of_a_month(): void
     {
         self::insertMetadata('other-client-id', ['foo' => 'bar'], 1_000_000_000);
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
@@ -91,7 +91,7 @@ final class MetadataTimestampsTest extends FunctionalTestCase
     /**
      * @test
      */
-    public function it_does_not_refresh_updated_at_when_the_client_cookie_is_vetoed(): void
+    public function it_does_not_touch_a_client_whose_client_cookie_is_vetoed(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
         $clientId = $this->getClientId();
@@ -128,7 +128,7 @@ final class MetadataTimestampsTest extends FunctionalTestCase
     /**
      * @test
      */
-    public function it_does_not_create_a_row_when_it_refreshes_a_returning_client_without_one(): void
+    public function it_does_not_create_a_row_when_it_touches_a_returning_client_without_one(): void
     {
         $this->setClientCookie('client-without-row', self::inAnEarlierMonth());
 
@@ -144,7 +144,7 @@ final class MetadataTimestampsTest extends FunctionalTestCase
      *
      * @test
      */
-    public function it_refreshes_updated_at_when_a_decorator_of_the_client_context_switches_the_current_client(): void
+    public function it_touches_the_current_client_when_a_decorator_of_the_client_context_switches_it(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar&client_id=decorated-client-id');
         self::storeTimestamps('decorated-client-id', createdAt: 1_000_000_000, updatedAt: 1_000_000_000);

@@ -47,9 +47,6 @@ abstract class FunctionalTestCase extends WebTestCase
         return Cookie::fromString($cookie->getValue());
     }
 
-    /**
-     * Gives the browser a client cookie that holds the given client id and was last seen at the given time
-     */
     protected function setClientCookie(string $clientId, int $lastSeenAt): void
     {
         $this->browser->getCookieJar()->set(new BrowserCookie(self::COOKIE_NAME, (new Cookie($clientId, 2, 1_000_000_000, $lastSeenAt))->toString(), null, '/', 'localhost'));

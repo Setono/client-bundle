@@ -192,6 +192,7 @@ final class MetadataTest extends FunctionalTestCase
     public function it_does_not_query_the_database_when_the_metadata_is_not_used(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        $this->setClientCookie($this->getClientId(), time());
 
         $this->browser->request('GET', '/');
         self::assertResponseIsSuccessful();
@@ -219,6 +220,7 @@ final class MetadataTest extends FunctionalTestCase
     public function it_does_not_query_the_database_for_a_returning_visitor_without_stored_metadata_that_does_not_use_it(): void
     {
         $this->browser->request('GET', '/');
+        $this->setClientCookie($this->getClientId(), time());
 
         $this->browser->request('GET', '/');
 
@@ -233,6 +235,7 @@ final class MetadataTest extends FunctionalTestCase
     public function it_does_not_start_the_database_connection_when_the_metadata_is_not_used(): void
     {
         $this->browser->request('GET', '/metadata/set?key=foo&value=bar');
+        $this->setClientCookie($this->getClientId(), time());
 
         $this->browser->request('GET', '/');
 

@@ -57,8 +57,8 @@ final class StoreClientSubscriber implements EventSubscriberInterface
             $this->cookieJar->write($request, $response, $client);
 
             // A new client has no row yet, which skips every request from a bot that keeps no cookies. Storing changed
-            // metadata refreshes the row anyway, so a request writes it at most once
-            if (!$isNewClient && !$client->metadata->hasChanged() && !$this->wasSeenThisMonth($request, $client)) {
+            // metadata sets updated_at anyway, so a request writes the row at most once
+            if (!$isNewClient && !$client->metadata->hasChanged() && !$this->wasSeenEarlierThisMonth($request, $client)) {
                 $this->metadataStore->touch($client->id);
             }
         } elseif ($isNewClient) {
@@ -69,10 +69,9 @@ final class StoreClientSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * Tells whether the request's client cookie holds the client's id with a last seen timestamp in the current calendar
-     * month (UTC). Calendar months, so a client that visits every day is still touched once a month
+     * By calendar month (UTC), so a client that visits every day is still touched once a month
      */
-    private function wasSeenThisMonth(Request $request, Client $client): bool
+    private function wasSeenEarlierThisMonth(Request $request, Client $client): bool
     {
         $cookie = $this->cookieJar->read($request);
 

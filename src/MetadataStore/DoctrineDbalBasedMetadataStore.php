@@ -83,8 +83,9 @@ final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
     }
 
     /**
-     * Deletes the rows that were last updated before the given Unix timestamp, and returns how many it deleted. Like
-     * DBAL, it returns a numeric string for a count beyond PHP_INT_MAX
+     * @param int $updatedBefore a Unix timestamp
+     *
+     * @return int|string the number of deleted rows, which DBAL gives as a numeric string beyond PHP_INT_MAX
      */
     public function prune(int $updatedBefore): int|string
     {
