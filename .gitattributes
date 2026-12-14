@@ -5,6 +5,7 @@
 /.gitattributes                    export-ignore
 /.github                           export-ignore
 /.gitignore                        export-ignore
+/.out-of-scope                     export-ignore
 /CLAUDE.md                         export-ignore
 /composer-dependency-analyser.php  export-ignore
 /docs                              export-ignore
