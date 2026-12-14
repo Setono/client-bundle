@@ -6,6 +6,7 @@ namespace Setono\ClientBundle\Tests\Functional;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Setono\Client\Metadata;
+use Setono\ClientBundle\Tests\Functional\App\Doctrine\ConcurrentRequestConnection;
 
 final class MetadataTest extends FunctionalTestCase
 {
@@ -390,15 +391,28 @@ final class MetadataTest extends FunctionalTestCase
     }
 
     /**
+     * The request that stores last wins, as it does when the row existed before both requests
+     *
      * @test
      */
-    public function it_keeps_the_row_of_a_concurrent_request_that_stored_it_first(): void
+    public function it_overwrites_the_row_that_a_concurrent_request_inserted_first(): void
     {
+        self::insertMetadata('other-client-id', ['foo' => 'other'], time());
+
+        $before = time();
         $this->browser->request('GET', '/metadata/set-concurrently?key=foo&value=bar');
 
         self::assertResponseIsSuccessful();
         self::assertResponseHasCookie(self::COOKIE_NAME);
-        self::assertSame(['set_by' => 'concurrent request'], self::fetchStoredMetadata($this->getClientId()));
+
+        $clientId = $this->getClientId();
+        self::assertSame(['foo' => 'bar'], self::fetchStoredMetadata($clientId));
+
+        $timestamps = self::fetchTimestamps($clientId);
+        self::assertSame(ConcurrentRequestConnection::INSERTED_AT, $timestamps['created_at']);
+        self::assertGreaterThanOrEqual($before, $timestamps['updated_at']);
+
+        self::assertSame(['foo' => 'other'], self::fetchStoredMetadata('other-client-id'));
     }
 
     /**

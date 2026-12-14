@@ -71,12 +71,17 @@ final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
             return;
         }
 
-        // In a transaction, so a failing INSERT inside a transaction of the application rolls back to a savepoint where
-        // DBAL uses them (always in DBAL 4). Otherwise PostgreSQL aborts the application's transaction
+        // In a transaction, so inside a transaction of the application a failed INSERT rolls back to a savepoint and the
+        // UPDATE below can run, where DBAL uses savepoints (always in DBAL 4, with use_savepoints in DBAL 3). Where it
+        // doesn't, DBAL marks the application's transaction rollback-only, and on PostgreSQL the UPDATE below fails,
+        // because the database aborted the transaction
         try {
             $connection->transactional(static fn (Connection $connection) => $connection->insert(self::TABLE, ['client_id' => $client->id, 'created_at' => $now] + $data, $types));
         } catch (UniqueConstraintViolationException) {
-            // A concurrent request inserted the row first, or the UPDATE didn't change it and MySQL counted no row
+            // A concurrent request inserted the row after the UPDATE above, so this request stores last and wins, as it does
+            // when the row existed (ADR-0007). Once only: when MySQL counted no row for an UPDATE that didn't change the row,
+            // this one counts none either
+            $connection->update(self::TABLE, $data, ['client_id' => $client->id], $types);
         }
     }
 

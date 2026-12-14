@@ -17,6 +17,11 @@ use Doctrine\DBAL\Types\Types;
  */
 final class ConcurrentRequestConnection extends Connection
 {
+    /**
+     * The created_at and updated_at of the row that the concurrent request inserts, as a Unix timestamp
+     */
+    public const INSERTED_AT = 1_000_000_000;
+
     private ?string $insertedClientId = null;
 
     private ?string $touchedClientId = null;
@@ -44,9 +49,13 @@ final class ConcurrentRequestConnection extends Connection
         $updated = parent::update($table, $data, $criteria, $types);
 
         if (null !== $this->insertedClientId) {
+            $insertedAt = gmdate('Y-m-d H:i:s', self::INSERTED_AT);
+
             $this->insert($table, [
                 'client_id' => $this->insertedClientId,
                 'metadata' => json_encode(['set_by' => 'concurrent request'], \JSON_THROW_ON_ERROR),
+                'created_at' => $insertedAt,
+                'updated_at' => $insertedAt,
             ]);
 
             $this->insertedClientId = null;
