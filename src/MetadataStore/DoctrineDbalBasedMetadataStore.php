@@ -99,15 +99,7 @@ final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
 
         $deleted = 0;
 
-        while ([] !== $clientIds = $connection->createQueryBuilder()
-            ->select('client_id')
-            ->from(self::TABLE)
-            ->where('updated_at < :updated_before')
-            ->setParameter('updated_before', $updatedBefore, Types::DATETIME_IMMUTABLE)
-            ->setMaxResults(self::PRUNE_BATCH_SIZE)
-            ->executeQuery()
-            ->fetchFirstColumn()
-        ) {
+        while ([] !== $clientIds = self::selectClientIdsToPrune($connection, $updatedBefore)) {
             /** @var int $batchDeleted DBAL gives a numeric string only for a count beyond PHP_INT_MAX */
             $batchDeleted = $connection->executeStatement(
                 sprintf('DELETE FROM %s WHERE client_id IN (?) AND updated_at < ?', self::TABLE),
@@ -119,6 +111,21 @@ final class DoctrineDbalBasedMetadataStore implements MetadataStoreInterface
         }
 
         return $deleted;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function selectClientIdsToPrune(Connection $connection, \DateTimeImmutable $updatedBefore): array
+    {
+        return $connection->createQueryBuilder()
+            ->select('client_id')
+            ->from(self::TABLE)
+            ->where('updated_at < :updated_before')
+            ->setParameter('updated_before', $updatedBefore, Types::DATETIME_IMMUTABLE)
+            ->setMaxResults(self::PRUNE_BATCH_SIZE)
+            ->executeQuery()
+            ->fetchFirstColumn();
     }
 
     public function configureSchema(Schema $schema, Connection $connection): void
